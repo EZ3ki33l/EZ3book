@@ -12,6 +12,13 @@
 
 # testing
 /coverage
+/test-results/
+/playwright-report/
+
+# produits par le job de construction et la configuration nginx générée
+/.generated/
+/releases/
+/infra/nginx/generated/
 
 # next.js
 /.next/

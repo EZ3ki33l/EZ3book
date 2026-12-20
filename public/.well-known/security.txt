@@ -1,0 +1,5 @@
+# TODO-CONTENU : remplacer le domaine par le vrai (tâche 18) et renouveler Expires avant échéance.
+Contact: https://vitrine.example/fr/contact/
+Expires: 2027-09-30T00:00:00.000Z
+Preferred-Languages: fr, en
+Canonical: https://vitrine.example/.well-known/security.txt

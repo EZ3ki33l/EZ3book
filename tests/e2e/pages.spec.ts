@@ -1,6 +1,15 @@
 import { expect, test } from "@playwright/test";
 
-const PATHS = ["", "projets/", "sites/", "certifications/", "a-propos/"];
+const PATHS = [
+  "",
+  "projets/",
+  "sites/",
+  "certifications/",
+  "a-propos/",
+  "securite/",
+  "contact/",
+  "confidentialite/",
+];
 const ORIGIN = "http://127.0.0.1:4173";
 
 for (const lang of ["fr", "en"]) {

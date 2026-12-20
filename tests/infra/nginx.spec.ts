@@ -35,9 +35,15 @@ test("la configuration couvre les huit en-têtes exigés", () => {
 });
 
 test("TLS 1.2 minimum, pas de numéro de version", () => {
-  const outer = readFileSync("infra/nginx/outer/ez3ki33l.ovh.conf", "utf-8");
+  const outer = readFileSync(
+    "infra/nginx/outer/ez3ki33l.ovh.https.conf",
+    "utf-8",
+  );
   expect(outer).toMatch(/ssl_protocols\s+TLSv1\.2 TLSv1\.3;/);
-  expect(outer).toMatch(/server_tokens off;/);
+  // Le port 80 se déploie avant le certificat : aucune référence TLS dans ce fichier.
+  expect(
+    readFileSync("infra/nginx/outer/ez3ki33l.ovh.http.conf", "utf-8"),
+  ).not.toMatch(/ssl_/);
   // Les en-têtes de sécurité ne sont posés qu'une fois, par le conteneur.
   expect(outer).not.toMatch(/add_header/);
   const conf = readFileSync("infra/nginx/vitrine.conf", "utf-8");
@@ -95,6 +101,19 @@ test("nginx -t passe", async () => {
     `${cwd}/infra/nginx/vitrine.conf:/etc/nginx/conf.d/default.conf:ro`,
     "-v",
     `${map}:/srv/vitrine/csp-map.conf:ro`,
+    "nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce",
+    "nginx",
+    "-t",
+  ]);
+  expect(stderr).toContain("test is successful");
+});
+
+test("le fichier HTTP de l'hôte passe nginx -t sans aucun certificat", async () => {
+  const { stderr } = await promisify(execFile)("docker", [
+    "run",
+    "--rm",
+    "-v",
+    `${process.cwd()}/infra/nginx/outer/ez3ki33l.ovh.http.conf:/etc/nginx/conf.d/default.conf:ro`,
     "nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce",
     "nginx",
     "-t",

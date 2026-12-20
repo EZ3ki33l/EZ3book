@@ -19,11 +19,13 @@ chmod 644 "$gen/tls/"*.pem
 node scripts/csp-hashes.ts out "$gen/csp-map.conf" >/dev/null
 
 # Configuration de l'hôte, avec les seuls changements que le poste de test impose (ports, certificats).
-sed -e 's|listen 443 ssl;|listen 4174 ssl;|' -e 's|listen 80;|listen 4177;|' \
-    -e 's|127.0.0.1:8080|127.0.0.1:4178|' \
-    -e 's|/etc/letsencrypt/live/ez3ki33l.ovh/|/etc/nginx/tls/|' \
-    -e 's|/var/log/nginx/ez3ki33l.ovh.access.log|/dev/stdout|' \
-    infra/nginx/outer/ez3ki33l.ovh.conf > "$gen/outer.conf"
+# `server_tokens off` vient de nginx.conf en production (prérequis documenté dans le fichier HTTPS).
+{ echo 'server_tokens off;'; cat infra/nginx/outer/ez3ki33l.ovh.http.conf infra/nginx/outer/ez3ki33l.ovh.https.conf; } |
+  sed -e 's|listen 443 ssl;|listen 4174 ssl;|' -e 's|listen \[::\]:443 ssl;||' \
+      -e 's|listen 80;|listen 4177;|' -e 's|listen \[::\]:80;||' \
+      -e 's|127.0.0.1:8081|127.0.0.1:4178|' \
+      -e 's|/etc/letsencrypt/live/ez3ki33l.ovh/|/etc/nginx/tls/|' \
+      -e 's|/var/log/vitrine/ez3ki33l.ovh.access.log|/dev/stdout|' > "$gen/outer.conf"
 
 # Réseau défini par l'utilisateur : seul il fournit le résolveur 127.0.0.11, comme en production.
 docker network inspect "$net" >/dev/null 2>&1 || docker network create "$net" >/dev/null

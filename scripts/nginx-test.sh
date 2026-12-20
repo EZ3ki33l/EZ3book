@@ -4,8 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 name=vitrine-nginx-test
-docker rm -f "$name" >/dev/null 2>&1 || true
-[ "${1:-up}" = down ] && exit 0
+net=vitrine-test
+docker rm -f "$name" "$name-contact" >/dev/null 2>&1 || true
+[ "${1:-up}" = down ] && { docker network rm "$net" >/dev/null 2>&1 || true; exit 0; }
 
 gen=.generated/nginx-test
 mkdir -p "$gen/tls"
@@ -14,8 +15,14 @@ mkdir -p "$gen/tls"
 chmod 644 "$gen/tls/"*.pem
 node scripts/csp-hashes.ts out "$gen/csp-map.conf" >/dev/null
 
+# Réseau défini par l'utilisateur : seul il fournit le résolveur 127.0.0.11, comme en production.
+docker network inspect "$net" >/dev/null 2>&1 || docker network create "$net" >/dev/null
+docker run -d --rm --name "$name-contact" --network "$net" --network-alias contact \
+  -v "$PWD/infra/nginx/test/contact-stub.conf:/etc/nginx/conf.d/default.conf:ro" \
+  nginx:stable-alpine >/dev/null
+
 # Image épinglée par étiquette ici, par empreinte dans l'infra de production (tâche 16).
-docker run -d --rm --init --name "$name" -p 127.0.0.1:4174:443 \
+docker run -d --rm --init --name "$name" --network "$net" -p 127.0.0.1:4174:443 \
   -v "$PWD/infra/nginx:/etc/nginx/vitrine:ro" \
   -v "$PWD/infra/nginx/vitrine.conf:/etc/nginx/conf.d/default.conf:ro" \
   -v "$PWD/$gen/tls:/etc/nginx/tls:ro" \

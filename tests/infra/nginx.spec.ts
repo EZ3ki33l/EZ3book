@@ -40,6 +40,7 @@ test("TLS 1.2 minimum, pas de numéro de version", () => {
   expect(conf).toMatch(/server_tokens off;/);
   expect(conf).toMatch(/client_max_body_size 8k;/);
   expect(conf).toMatch(/limit_req zone=contact/);
+  expect(conf).toMatch(/proxy_set_header X-Real-IP \$remote_addr;/);
 });
 
 test("nginx -t passe", async () => {
@@ -147,4 +148,41 @@ test("/securite ne cite que des en-têtes présents dans security-headers.conf",
         name.toLowerCase(),
       );
   }
+});
+
+// Chemin /api/contact : nginx vers le service (un faux service qui renvoie l'adresse reçue).
+test("/api/contact : nginx transmet sa propre vue de l'IP, jamais celle du visiteur", async ({
+  request,
+}) => {
+  const res = await request.post("/api/contact", {
+    headers: { "X-Real-IP": "6.6.6.6", "Content-Type": "application/json" },
+    data: "{}",
+  });
+  expect(res.status()).toBe(200);
+  const { ip } = (await res.json()) as { ip: string };
+  expect(ip).toMatch(/^\d+\.\d+\.\d+\.\d+$/);
+  expect(ip).not.toBe("6.6.6.6");
+  // Le service a posé un X-Powered-By : nginx le retire.
+  expect(res.headers()["x-powered-by"]).toBeUndefined();
+  expect(res.headers()["content-security-policy"]).toBeTruthy();
+});
+
+test("/api/contact : corps de plus de 8 Ko refusé par nginx (413)", async ({
+  request,
+}) => {
+  const res = await request.post("/api/contact", {
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    data: "message=" + "a".repeat(9000),
+  });
+  expect(res.status()).toBe(413);
+});
+
+// Dernier de la série : il épuise la zone limit_req partagée par les tests ci-dessus.
+test("/api/contact : une rafale est limitée (429)", async ({ request }) => {
+  const statuses: number[] = [];
+  for (let i = 0; i < 10; i++)
+    statuses.push(
+      (await request.post("/api/contact", { data: "{}" })).status(),
+    );
+  expect(statuses).toContain(429);
 });

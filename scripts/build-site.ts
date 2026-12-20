@@ -25,6 +25,7 @@ import {
 import { SiteContentSchema, type Repo } from "../lib/content/types.ts";
 import { fetchPublicRepos } from "../lib/github/fetch-repos.ts";
 import { parseBuildEnv } from "../lib/schemas/env.ts";
+import { writeNginxCspMap } from "./csp-hashes.ts";
 
 export type BuildDeps = {
   fetchMessages(): Promise<RawMessage[]>;
@@ -113,7 +114,13 @@ export async function buildSite(deps: BuildDeps): Promise<BuildResult> {
     await deps.runNextBuild(contentFile, join(work, "site"));
     await rename(join(work, "site"), join(releasesDir, name));
 
-    // (5) Bascule : lien relatif temporaire puis renommage, atomique sous Linux.
+    // (5) Hachages CSP de cette version, lus par nginx au prochain rechargement (voir la note du spike CSP).
+    await writeNginxCspMap(
+      join(releasesDir, name),
+      join(releasesDir, "csp-map.conf"),
+    );
+
+    // Bascule : lien relatif temporaire puis renommage, atomique sous Linux.
     await symlink(name, link);
     await rename(link, join(releasesDir, "current"));
     await writeAtomic(

@@ -1,0 +1,150 @@
+import { execFile } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { promisify } from "node:util";
+import { expect, test } from "@playwright/test";
+
+const CONF = readFileSync("infra/nginx/security-headers.conf", "utf-8");
+// Noms des en-têtes réellement posés par la configuration.
+const CONF_HEADERS = [...CONF.matchAll(/^add_header (\S+)/gm)].map((m) =>
+  m[1].toLowerCase(),
+);
+
+async function routes(request: import("@playwright/test").APIRequestContext) {
+  const xml = await (await request.get("/sitemap.xml")).text();
+  const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+    (m) => new URL(m[1]).pathname,
+  );
+  return [...paths, "/inexistant/"];
+}
+
+test("la configuration couvre les huit en-têtes exigés", () => {
+  expect(CONF_HEADERS.sort()).toEqual(
+    [
+      "content-security-policy",
+      "cross-origin-opener-policy",
+      "cross-origin-resource-policy",
+      "permissions-policy",
+      "referrer-policy",
+      "strict-transport-security",
+      "x-content-type-options",
+      "x-frame-options",
+    ].sort(),
+  );
+  // `always` partout, sinon les 404 et les redirections perdent leurs en-têtes.
+  expect(CONF.match(/^add_header .* always;$/gm)).toHaveLength(8);
+});
+
+test("TLS 1.2 minimum, pas de numéro de version", () => {
+  const conf = readFileSync("infra/nginx/vitrine.conf", "utf-8");
+  expect(conf).toMatch(/ssl_protocols\s+TLSv1\.2 TLSv1\.3;/);
+  expect(conf).toMatch(/server_tokens off;/);
+  expect(conf).toMatch(/client_max_body_size 8k;/);
+  expect(conf).toMatch(/limit_req zone=contact/);
+});
+
+test("nginx -t passe", async () => {
+  const [cwd, tls, map] = [
+    process.cwd(),
+    `${process.cwd()}/.generated/nginx-test/tls`,
+    `${process.cwd()}/.generated/nginx-test/csp-map.conf`,
+  ];
+  const { stderr } = await promisify(execFile)("docker", [
+    "run",
+    "--rm",
+    "-v",
+    `${cwd}/infra/nginx:/etc/nginx/vitrine:ro`,
+    "-v",
+    `${cwd}/infra/nginx/vitrine.conf:/etc/nginx/conf.d/default.conf:ro`,
+    "-v",
+    `${tls}:/etc/nginx/tls:ro`,
+    "-v",
+    `${map}:/srv/vitrine/csp-map.conf:ro`,
+    "nginx:stable-alpine",
+    "nginx",
+    "-t",
+  ]);
+  expect(stderr).toContain("test is successful");
+});
+
+test("chaque route, 404 et redirection de / comprises, porte tous les en-têtes", async ({
+  request,
+}) => {
+  const paths = [...(await routes(request)), "/"];
+  expect(paths.length).toBeGreaterThan(16);
+  for (const path of paths) {
+    const res = await request.get(path, { maxRedirects: 0 });
+    const h = res.headers();
+    for (const name of CONF_HEADERS)
+      expect(h[name], `${name} sur ${path}`).toBeTruthy();
+    expect(h["server"], `Server sur ${path}`).toBe("nginx");
+    expect(h["x-powered-by"], `X-Powered-By sur ${path}`).toBeUndefined();
+    expect(h["content-security-policy"]).not.toMatch(
+      /unsafe-inline|unsafe-eval/,
+    );
+  }
+});
+
+test("une page inexistante renvoie 404 avec la page ASCII", async ({
+  request,
+}) => {
+  const res = await request.get("/inexistant/");
+  expect(res.status()).toBe(404);
+  expect(res.headers()["content-type"]).toContain("text/html");
+});
+
+test("aucune source map n'est servie", async ({ request }) => {
+  const res = await request.get("/_next/static/chunks/app.js.map");
+  expect(res.status()).toBe(404);
+});
+
+test("POST sur une page statique : 405", async ({ request }) => {
+  for (const path of ["/fr/", "/fr/projets/"])
+    expect((await request.post(path)).status()).toBe(405);
+});
+
+test("un répertoire sans slash final est redirigé avec une Location relative", async ({
+  request,
+}) => {
+  const res = await request.get("/fr/projets", { maxRedirects: 0 });
+  expect(res.status()).toBe(301);
+  expect(res.headers()["location"]).toBe("/fr/projets/");
+});
+
+// Review Focus 5 : redirection de `/` selon Accept-Language.
+const cases: [string | undefined, string][] = [
+  [undefined, "/fr/"],
+  ["*", "/fr/"],
+  ["de-DE", "/fr/"],
+  ["fr-CA", "/fr/"],
+  ["de-DE,en;q=0.9", "/fr/"],
+  ["en-GB,en;q=0.8", "/en/"],
+  ["EN", "/en/"],
+  ["en", "/en/"],
+];
+for (const [accept, target] of cases) {
+  test(`/ avec Accept-Language ${JSON.stringify(accept)} → ${target}`, async ({
+    request,
+  }) => {
+    const res = await request.get("/", {
+      maxRedirects: 0,
+      headers: { "Accept-Language": accept ?? "" },
+    });
+    expect(res.status()).toBe(302);
+    expect(res.headers()["location"]).toBe(target);
+    expect(res.headers()["vary"]).toContain("Accept-Language");
+  });
+}
+
+test("/securite ne cite que des en-têtes présents dans security-headers.conf", async ({
+  page,
+}) => {
+  for (const lang of ["fr", "en"]) {
+    await page.goto(`/${lang}/securite/`);
+    const text = await page.locator("main").innerText();
+    const cited = text.match(/\b[A-Z][a-z]*(?:-[A-Z][a-z]+)+\b/g) ?? [];
+    for (const name of cited)
+      expect(CONF_HEADERS, `${name} cité sur /${lang}/securite/`).toContain(
+        name.toLowerCase(),
+      );
+  }
+});

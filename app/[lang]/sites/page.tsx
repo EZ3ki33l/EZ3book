@@ -1,6 +1,5 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import Image from "next/image";
 import { AsciiBlock } from "@/components/AsciiBlock";
 import { ExternalLink } from "@/components/ExternalLink";
 import { Localized } from "@/components/Localized";
@@ -40,7 +39,11 @@ export default async function SitesPage({
                 <ExternalLink href={p.site}>{p.title}</ExternalLink>
               </h2>
               {hasShot(p.slug) ? (
-                <Image
+                // <img> et non next/image : ce dernier ajoute style="color:transparent", interdit par la CSP.
+                // eslint-disable-next-line @next/next/no-img-element -- export statique, images non optimisées
+                <img
+                  loading="lazy"
+                  decoding="async"
                   src={`/shots/${p.slug}.png`}
                   alt={`${t.content.capture} ${p.title}`}
                   width={1280}

@@ -86,6 +86,23 @@ describe("buildSite", () => {
     });
   });
 
+  test("écrit la map CSP de la version publiée à côté de `current`", async () => {
+    const result = await buildSite(
+      deps({
+        runNextBuild: async (_c, outDir) => {
+          await mkdir(join(outDir, "fr"), { recursive: true });
+          await writeFile(
+            join(outDir, "fr", "index.html"),
+            "<script>a()</script>",
+          );
+        },
+      }),
+    );
+    const map = await readFile(join(dir, "csp-map.conf"), "utf-8");
+    expect(map).toMatch(/"\/fr\/" "'sha256-[^']+'";/);
+    expect(result.released).toBeTruthy();
+  });
+
   test("fetchMessages lève : rien ne change, aucun dossier incomplet", async () => {
     const first = await buildSite(deps());
     const before = await entries();

@@ -61,6 +61,22 @@ test("www est redirigé en 301 vers le domaine nu, en-têtes présents", async (
   for (const name of CONF_HEADERS) expect(res.headers()[name]).toBeTruthy();
 });
 
+test("port 80 : redirection vers HTTPS, sauf le défi ACME", async ({
+  request,
+}) => {
+  const http = "http://127.0.0.1:4177";
+  const res = await request.get(`${http}/fr/projets/?a=1`, { maxRedirects: 0 });
+  expect(res.status()).toBe(301);
+  expect(res.headers()["location"]).toBe(
+    "https://ez3ki33l.ovh/fr/projets/?a=1",
+  );
+  // Le défi n'est pas redirigé : ici le webroot est vide, donc 404 (et pas 301).
+  const acme = await request.get(`${http}/.well-known/acme-challenge/x`, {
+    maxRedirects: 0,
+  });
+  expect(acme.status()).toBe(404);
+});
+
 test("nginx -t passe", async () => {
   const [cwd, tls, map] = [
     process.cwd(),
@@ -78,7 +94,7 @@ test("nginx -t passe", async () => {
     `${tls}:/etc/nginx/tls:ro`,
     "-v",
     `${map}:/srv/vitrine/csp-map.conf:ro`,
-    "nginx:stable-alpine",
+    "nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce",
     "nginx",
     "-t",
   ]);

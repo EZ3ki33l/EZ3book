@@ -19,16 +19,16 @@ node scripts/csp-hashes.ts out "$gen/csp-map.conf" >/dev/null
 docker network inspect "$net" >/dev/null 2>&1 || docker network create "$net" >/dev/null
 docker run -d --rm --name "$name-contact" --network "$net" --network-alias contact \
   -v "$PWD/infra/nginx/test/contact-stub.conf:/etc/nginx/conf.d/default.conf:ro" \
-  nginx:stable-alpine >/dev/null
+  nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce >/dev/null
 
-# Image épinglée par étiquette ici, par empreinte dans l'infra de production (tâche 16).
-docker run -d --rm --init --name "$name" --network "$net" -p 127.0.0.1:4174:443 \
+# Même image, épinglée par empreinte, que infra/compose.yaml.
+docker run -d --rm --init --name "$name" --network "$net" -p 127.0.0.1:4174:443 -p 127.0.0.1:4177:80 \
   -v "$PWD/infra/nginx:/etc/nginx/vitrine:ro" \
   -v "$PWD/infra/nginx/vitrine.conf:/etc/nginx/conf.d/default.conf:ro" \
   -v "$PWD/$gen/tls:/etc/nginx/tls:ro" \
   -v "$PWD/$gen/csp-map.conf:/srv/vitrine/csp-map.conf:ro" \
   -v "$PWD/out:/srv/vitrine/current:ro" \
-  nginx:stable-alpine >/dev/null
+  nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce >/dev/null
 for _ in $(seq 50); do
   curl -ksf -o /dev/null https://127.0.0.1:4174/fr/ && exit 0
   sleep 0.2

@@ -58,9 +58,9 @@ test.describe("mouvement réduit", () => {
 
 test.describe("sans JavaScript", () => {
   test.use({ javaScriptEnabled: false });
-  test("intro absente, contenu lisible", async ({ page }) => {
+  test("intro masquée par le CSS seul, contenu lisible", async ({ page }) => {
     await page.goto("/fr/");
-    await expect(page.locator(".intro")).toHaveCount(0);
+    await expect(page.locator(".intro")).toBeHidden();
     await expect(page.locator("h1")).toBeVisible();
   });
 });
@@ -70,6 +70,49 @@ test("intro avec JavaScript : passable au clic", async ({ page }) => {
   await expect(page.locator(".intro")).toBeVisible();
   await page.locator(".intro").click();
   await expect(page.locator(".intro")).toHaveCount(0);
+});
+
+// Le JavaScript de React est bloqué : seul le petit script de décision peut cacher l'intro avant le premier affichage.
+test("intro déjà vue : cachée dès le premier affichage, sans attendre React", async ({
+  page,
+}) => {
+  await page.route("**/_next/**/*.js", (route) => route.abort());
+  await page.addInitScript(() => sessionStorage.setItem("intro-seen", "1"));
+  await page.goto("/fr/");
+  const display = await page
+    .locator(".intro")
+    .evaluate((el) => getComputedStyle(el).display);
+  expect(display).toBe("none");
+});
+
+test("première visite : l'intro recouvre la page dès le premier affichage", async ({
+  page,
+}) => {
+  await page.route("**/_next/**/*.js", (route) => route.abort());
+  await page.goto("/fr/");
+  await expect(page.locator(".intro")).toBeVisible({ timeout: 500 });
+});
+
+// Plus court que l'animation (1,2 s) : une intro rejouée ne peut pas disparaître d'elle-même à temps.
+const SHORT = 800;
+
+test("intro jouée une seule fois : ni lien, ni rechargement, ni changement de langue", async ({
+  page,
+}) => {
+  await page.goto("/fr/");
+  await page.locator(".intro").click();
+  await expect(page.locator(".intro")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "projets", exact: true }).click();
+  await expect(page).toHaveURL(/\/fr\/projets\/$/);
+  await expect(page.locator(".intro")).toHaveCount(0, { timeout: SHORT });
+
+  await page.getByRole("link", { name: "English" }).click();
+  await expect(page).toHaveURL(/\/en\/projets\/$/);
+  await expect(page.locator(".intro")).toHaveCount(0, { timeout: SHORT });
+
+  await page.reload();
+  await expect(page.locator(".intro")).toHaveCount(0, { timeout: SHORT });
 });
 
 for (const lang of langs) {

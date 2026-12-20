@@ -1,6 +1,7 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import { Geist_Mono } from "next/font/google";
+import Link from "next/link";
 import { AsciiBlock } from "../components/AsciiBlock";
 import { readAscii } from "../lib/ascii";
 import { fr } from "../lib/i18n/dictionaries/fr";
@@ -21,12 +22,12 @@ export default function GlobalNotFound() {
             {fr.notFound.title} <span lang="en">/ {en.notFound.title}</span>
           </h1>
           <p className="mt-4 flex gap-4">
-            <a href="/fr/" lang="fr">
+            <Link href="/fr/" lang="fr">
               {fr.notFound.back}
-            </a>
-            <a href="/en/" lang="en">
+            </Link>
+            <Link href="/en/" lang="en">
               {en.notFound.back}
-            </a>
+            </Link>
           </p>
         </main>
       </body>

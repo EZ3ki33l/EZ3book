@@ -33,6 +33,24 @@ export const fr = {
   fallbackNotice: "Contenu non traduit",
   skipLink: "Aller au contenu",
   notFound: { title: "Page introuvable", back: "Retour à l'accueil" },
+  content: {
+    tagline: "Développeur full-stack TypeScript, futur pentester.",
+    seeProjects: "Voir mes projets",
+    contactMe: "Me contacter",
+    empty: "Rien à afficher pour le moment.",
+    aboutIntro: "TODO-CONTENU : présentation à écrire.",
+    activities: "Activités",
+    repos: "Dépôts GitHub publics",
+    reposStale: "Cette liste peut dater de plusieurs heures.",
+    stars: "étoiles",
+    lastPush: "Dernier push",
+    issuedBy: "Délivré par",
+    verify: "Vérifier la certification",
+    source: "Code source",
+    openSite: "Voir le site",
+    noCapture: "Pas de capture disponible",
+    capture: "Capture d'écran de",
+  },
 };
 
 export type Dictionary = typeof fr;

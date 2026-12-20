@@ -46,9 +46,18 @@ a:focus-visible {
   place-items: center;
   background: var(--background);
   color: var(--accent);
-  font-size: 2rem;
-  font-weight: 700;
+  font-size: 1.25rem;
   animation: intro-out 1.2s ease-in forwards;
+}
+/* Rendue côté serveur pour couvrir le site dès le premier affichage ; masquée avant l'hydratation si l'utilisateur réduit les animations. */
+@media (prefers-reduced-motion: reduce) {
+  .intro {
+    display: none;
+  }
+}
+/* Classe posée par public/intro-gate.js quand l'onglet a déjà vu l'intro. */
+.no-intro .intro {
+  display: none;
 }
 
 /* Tout est en rem : agrandir la racine agrandit tout le site, en proportion de l'écran. */

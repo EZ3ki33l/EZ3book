@@ -1,0 +1,16 @@
+{
+  "generatedAt": "2026-12-20T10:00:00.000Z",
+  "reposStale": false,
+  "repos": [],
+  "items": [
+    {
+      "id": "1",
+      "version": 1,
+      "type": "project",
+      "slug": "private-canary",
+      "title": "PRIVATE-CANARY",
+      "source": "private",
+      "text": { "fr": "Projet privé factice", "en": "Fake private project" }
+    }
+  ]
+}

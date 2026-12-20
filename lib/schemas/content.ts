@@ -1,6 +1,6 @@
 import z from "zod";
-import { boundedText } from "./text";
-import { httpsUrlSchema } from "./url";
+import { boundedText } from "./text.ts";
+import { httpsUrlSchema } from "./url.ts";
 import { ALLOWED_VERIFICATION_HOSTS } from "../../content/config.ts";
 
 export const FORMAT_VERSION = 1;
@@ -22,7 +22,7 @@ const common = {
 const title = boundedText(1, 100, { multiline: false });
 const tags = z.array(boundedText(1, 30, { multiline: false })).max(5);
 const anyHttpURL = httpsUrlSchema("any");
-const monthYear = z.string().regex(/^(0[1-9]|1[0-2])-\d{4}$/);
+const monthYear = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 
 export const CertificationSchema = z.strictObject({
   ...common,

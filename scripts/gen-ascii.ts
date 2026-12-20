@@ -2,7 +2,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import figlet from "figlet";
 
 const OUT = "content/ascii";
-const BANNERS: Record<string, string> = { ez3ki33l: "EZ3KI33L", "404": "404" };
+const BANNERS: Record<string, string> = {
+  ez3ki33l: "EZ3KI33L",
+  "404": "404",
+  "no-shot": "N/A",
+};
 
 mkdirSync(OUT, { recursive: true });
 

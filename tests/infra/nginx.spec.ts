@@ -43,6 +43,24 @@ test("TLS 1.2 minimum, pas de numéro de version", () => {
   expect(conf).toMatch(/proxy_set_header X-Real-IP \$remote_addr;/);
 });
 
+test("HSTS : durée fixée, sans includeSubDomains ni preload", () => {
+  expect(CONF).toMatch(/Strict-Transport-Security "max-age=63072000"/);
+});
+
+test("www est redirigé en 301 vers le domaine nu, en-têtes présents", async ({
+  request,
+}) => {
+  const res = await request.get("/fr/projets/?a=1", {
+    maxRedirects: 0,
+    headers: { Host: "www.ez3ki33l.ovh" },
+  });
+  expect(res.status()).toBe(301);
+  expect(res.headers()["location"]).toBe(
+    "https://ez3ki33l.ovh/fr/projets/?a=1",
+  );
+  for (const name of CONF_HEADERS) expect(res.headers()[name]).toBeTruthy();
+});
+
 test("nginx -t passe", async () => {
   const [cwd, tls, map] = [
     process.cwd(),

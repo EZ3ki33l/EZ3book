@@ -35,8 +35,12 @@ test("la configuration couvre les huit en-têtes exigés", () => {
 });
 
 test("TLS 1.2 minimum, pas de numéro de version", () => {
+  const outer = readFileSync("infra/nginx/outer/ez3ki33l.ovh.conf", "utf-8");
+  expect(outer).toMatch(/ssl_protocols\s+TLSv1\.2 TLSv1\.3;/);
+  expect(outer).toMatch(/server_tokens off;/);
+  // Les en-têtes de sécurité ne sont posés qu'une fois, par le conteneur.
+  expect(outer).not.toMatch(/add_header/);
   const conf = readFileSync("infra/nginx/vitrine.conf", "utf-8");
-  expect(conf).toMatch(/ssl_protocols\s+TLSv1\.2 TLSv1\.3;/);
   expect(conf).toMatch(/server_tokens off;/);
   expect(conf).toMatch(/client_max_body_size 8k;/);
   expect(conf).toMatch(/limit_req zone=contact/);
@@ -78,9 +82,8 @@ test("port 80 : redirection vers HTTPS, sauf le défi ACME", async ({
 });
 
 test("nginx -t passe", async () => {
-  const [cwd, tls, map] = [
+  const [cwd, map] = [
     process.cwd(),
-    `${process.cwd()}/.generated/nginx-test/tls`,
     `${process.cwd()}/.generated/nginx-test/csp-map.conf`,
   ];
   const { stderr } = await promisify(execFile)("docker", [
@@ -90,8 +93,6 @@ test("nginx -t passe", async () => {
     `${cwd}/infra/nginx:/etc/nginx/vitrine:ro`,
     "-v",
     `${cwd}/infra/nginx/vitrine.conf:/etc/nginx/conf.d/default.conf:ro`,
-    "-v",
-    `${tls}:/etc/nginx/tls:ro`,
     "-v",
     `${map}:/srv/vitrine/csp-map.conf:ro`,
     "nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce",
@@ -185,7 +186,7 @@ test("/securite ne cite que des en-têtes présents dans security-headers.conf",
 });
 
 // Chemin /api/contact : nginx vers le service (un faux service qui renvoie l'adresse reçue).
-test("/api/contact : nginx transmet sa propre vue de l'IP, jamais celle du visiteur", async ({
+test("/api/contact : le service reçoit l'adresse réelle du visiteur, jamais celle qu'il prétend avoir", async ({
   request,
 }) => {
   const res = await request.post("/api/contact", {
@@ -194,8 +195,9 @@ test("/api/contact : nginx transmet sa propre vue de l'IP, jamais celle du visit
   });
   expect(res.status()).toBe(200);
   const { ip } = (await res.json()) as { ip: string };
-  expect(ip).toMatch(/^\d+\.\d+\.\d+\.\d+$/);
-  expect(ip).not.toBe("6.6.6.6");
+  // Chaîne complète : visiteur, proxy de l'hôte (écrase X-Real-IP), conteneur du site (real_ip), service.
+  // Ni l'IP usurpée, ni celle du proxy ou de la passerelle Docker.
+  expect(ip).toBe("127.0.0.1");
   // Le service a posé un X-Powered-By : nginx le retire.
   expect(res.headers()["x-powered-by"]).toBeUndefined();
   expect(res.headers()["content-security-policy"]).toBeTruthy();

@@ -45,7 +45,7 @@ const runIn = (service: string, ...cmd: string[]) =>
 
 beforeAll(async () => {
   work = mkdtempSync(join(tmpdir(), "vitrine-infra-"));
-  for (const dir of ["env", "tls", "data", "acme"]) mkdirSync(join(work, dir));
+  for (const dir of ["env", "data"]) mkdirSync(join(work, dir));
   writeFileSync(
     join(work, "env/builder.env"),
     [
@@ -63,9 +63,7 @@ beforeAll(async () => {
       "ALLOWED_ORIGIN=https://ez3ki33l.ovh",
     ].join("\n"),
   );
-  // Certificat autosigné et map CSP vide : ce que l'hôte fournit en production.
-  for (const f of ["fullchain.pem", "privkey.pem"])
-    copyFileSync(join(".generated/nginx-test/tls", f), join(work, "tls", f));
+  // Map CSP vide : ce que le builder écrit en production.
   writeFileSync(
     join(work, "data/csp-map.conf"),
     'map $csp_page $csp_scripts { default ""; }\n',
@@ -73,9 +71,7 @@ beforeAll(async () => {
   env = {
     ...process.env,
     VITRINE_ENV_DIR: join(work, "env"),
-    VITRINE_TLS_DIR: join(work, "tls"),
     VITRINE_DATA_DIR: join(work, "data"),
-    VITRINE_ACME_DIR: join(work, "acme"),
   };
   // Poste dont le réseau Docker par défaut n'a pas de DNS sortant : DOCKER_BUILD_NETWORK=host.
   const network = process.env.DOCKER_BUILD_NETWORK;
@@ -93,7 +89,11 @@ beforeAll(async () => {
       );
   else await compose("build", "contact", "builder");
 });
-afterAll(() => rmSync(work, { recursive: true, force: true }));
+afterAll(async () => {
+  // Retire les réseaux créés par `compose run`.
+  await compose("down", "--remove-orphans").catch(() => undefined);
+  rmSync(work, { recursive: true, force: true });
+});
 
 describe("compose.yaml", () => {
   test("`docker compose config` valide ; nginx n'a ni secret ni environnement, les trois services sont durcis", async () => {
@@ -132,6 +132,16 @@ describe("compose.yaml", () => {
     expect(
       nginx.volumes.find((v) => v.target === "/srv/vitrine")?.read_only,
     ).toBe(true);
+  });
+
+  test("nginx n'est publié que sur loopback : le proxy de l'hôte est le seul point d'entrée", async () => {
+    const { stdout } = await compose("config", "--format", "json");
+    const { ports } = JSON.parse(stdout).services.nginx as {
+      ports: { host_ip: string; target: number }[];
+    };
+    expect(ports).toHaveLength(1);
+    expect(ports[0].host_ip).toBe("127.0.0.1");
+    expect(ports[0].target).toBe(80);
   });
 
   test("le service contact n'est joignable que par le réseau interne", async () => {

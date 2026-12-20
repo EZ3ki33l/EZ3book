@@ -1,21 +1,18 @@
 # Les secrets vivent dans des fichiers 0600 hors du dépôt (docs : infra/deploy.md).
 # Variables : VITRINE_ENV_DIR (défaut /etc/vitrine), VITRINE_DATA_DIR (/srv/vitrine),
-# VITRINE_TLS_DIR (/etc/vitrine/tls), VITRINE_ACME_DIR (/srv/acme),
-# NGINX_HTTP_BIND (80) et NGINX_HTTPS_BIND (443) pour décaler les ports publiés.
+# VITRINE_BIND (127.0.0.1:8080) : adresse où le proxy de l'hôte joint le site (infra/nginx/outer/).
 name: vitrine
 
 services:
   nginx:
     image: nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
     restart: unless-stopped
+    # Loopback seulement : le reverse proxy de l'hôte termine TLS et reste le seul point d'entrée.
     ports:
-      - "${NGINX_HTTP_BIND:-80}:80"
-      - "${NGINX_HTTPS_BIND:-443}:443"
+      - "${VITRINE_BIND:-127.0.0.1:8080}:80"
     volumes:
       - ./nginx:/etc/nginx/vitrine:ro
       - ./nginx/vitrine.conf:/etc/nginx/conf.d/default.conf:ro
-      - ${VITRINE_TLS_DIR:-/etc/vitrine/tls}:/etc/nginx/tls:ro
-      - ${VITRINE_ACME_DIR:-/srv/acme}:/srv/acme:ro
       # Lecture seule : le site est écrit par le builder, jamais par nginx.
       - ${VITRINE_DATA_DIR:-/srv/vitrine}:/srv/vitrine:ro
     read_only: true
@@ -24,7 +21,7 @@ services:
       - /var/run
       - /tmp
     cap_drop: [ALL]
-    # Liaison des ports 80 et 443, puis abandon des droits root par les workers.
+    # Liaison du port 80, puis abandon des droits root par les workers.
     cap_add: [NET_BIND_SERVICE, CHOWN, SETGID, SETUID]
     security_opt: ["no-new-privileges:true"]
     pids_limit: 128

@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Sert out/ avec la vraie configuration nginx, en TLS autosigné, sur 127.0.0.1:4174.
-# `up` démarre le conteneur et attend qu'il réponde ; `down` l'arrête (global-setup Playwright).
+# Reproduit la production : un nginx « hôte » (infra/nginx/outer, TLS autosigné) devant le conteneur du site.
+#   https://127.0.0.1:4174  proxy de l'hôte        http://127.0.0.1:4177  son port 80
+#   http://127.0.0.1:4178   conteneur du site (publié sur loopback, comme VITRINE_BIND)
+# `up` démarre et attend ; `down` arrête (global-setup Playwright).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 name=vitrine-nginx-test
 net=vitrine-test
-docker rm -f "$name" "$name-contact" >/dev/null 2>&1 || true
+image=nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+docker rm -f "$name" "$name-contact" "$name-outer" >/dev/null 2>&1 || true
 [ "${1:-up}" = down ] && { docker network rm "$net" >/dev/null 2>&1 || true; exit 0; }
 
 gen=.generated/nginx-test
@@ -15,24 +18,34 @@ mkdir -p "$gen/tls"
 chmod 644 "$gen/tls/"*.pem
 node scripts/csp-hashes.ts out "$gen/csp-map.conf" >/dev/null
 
+# Configuration de l'hôte, avec les seuls changements que le poste de test impose (ports, certificats).
+sed -e 's|listen 443 ssl;|listen 4174 ssl;|' -e 's|listen 80;|listen 4177;|' \
+    -e 's|127.0.0.1:8080|127.0.0.1:4178|' \
+    -e 's|/etc/letsencrypt/live/ez3ki33l.ovh/|/etc/nginx/tls/|' \
+    -e 's|/var/log/nginx/ez3ki33l.ovh.access.log|/dev/stdout|' \
+    infra/nginx/outer/ez3ki33l.ovh.conf > "$gen/outer.conf"
+
 # Réseau défini par l'utilisateur : seul il fournit le résolveur 127.0.0.11, comme en production.
 docker network inspect "$net" >/dev/null 2>&1 || docker network create "$net" >/dev/null
 docker run -d --rm --name "$name-contact" --network "$net" --network-alias contact \
   -v "$PWD/infra/nginx/test/contact-stub.conf:/etc/nginx/conf.d/default.conf:ro" \
-  nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce >/dev/null
-
-# Même image, épinglée par empreinte, que infra/compose.yaml.
-docker run -d --rm --init --name "$name" --network "$net" -p 127.0.0.1:4174:443 -p 127.0.0.1:4177:80 \
+  "$image" >/dev/null
+docker run -d --rm --init --name "$name" --network "$net" -p 127.0.0.1:4178:80 \
   -v "$PWD/infra/nginx:/etc/nginx/vitrine:ro" \
   -v "$PWD/infra/nginx/vitrine.conf:/etc/nginx/conf.d/default.conf:ro" \
-  -v "$PWD/$gen/tls:/etc/nginx/tls:ro" \
   -v "$PWD/$gen/csp-map.conf:/srv/vitrine/csp-map.conf:ro" \
   -v "$PWD/out:/srv/vitrine/current:ro" \
-  nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce >/dev/null
+  "$image" >/dev/null
+# Réseau hôte : atteint le conteneur du site par son port publié, comme le nginx de l'hôte en production.
+docker run -d --rm --init --name "$name-outer" --network host \
+  -v "$PWD/$gen/outer.conf:/etc/nginx/conf.d/default.conf:ro" \
+  -v "$PWD/$gen/tls:/etc/nginx/tls:ro" \
+  "$image" >/dev/null
 for _ in $(seq 50); do
-  curl -ksf -o /dev/null https://127.0.0.1:4174/fr/ && exit 0
+  # Laisse passer les changements d'interfaces créés par Docker : Chrome les signale par ERR_NETWORK_CHANGED.
+  curl -ksf -o /dev/null https://127.0.0.1:4174/fr/ && { sleep 2; exit 0; }
   sleep 0.2
 done
 echo "nginx ne répond pas" >&2
-docker logs "$name" >&2
+docker logs "$name" "$name-outer" >&2
 exit 1

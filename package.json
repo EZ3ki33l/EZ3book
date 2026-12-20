@@ -16,6 +16,7 @@
     "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test && pnpm run build",
     "gen:ascii": "node scripts/gen-ascii.ts",
     "gen:shots": "node scripts/gen-shots.ts",
+    "build:site": "node --env-file-if-exists=.env scripts/build-site.ts",
     "check:content": "node --env-file-if-exists=.env scripts/check-content.ts"
   },
   "dependencies": {

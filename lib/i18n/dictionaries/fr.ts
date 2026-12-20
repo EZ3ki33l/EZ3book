@@ -26,6 +26,13 @@ export const fr = {
     email: "Email",
     message: "Message",
     send: "Envoyer",
+    sent: "Message envoyé, merci.",
+    errorBadRequest:
+      "Le message n'a pas pu être envoyé : vérifiez les champs et réessayez.",
+    errorRateLimited:
+      "Trop de messages envoyés depuis votre adresse. Réessayez dans une heure.",
+    errorUnavailable:
+      "Le service est momentanément indisponible. Réessayez plus tard.",
   },
   security: {
     intro:

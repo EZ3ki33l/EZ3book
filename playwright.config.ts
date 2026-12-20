@@ -22,9 +22,17 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: "node scripts/serve-out.ts",
-    url: "http://127.0.0.1:4173/fr/",
-    reuseExistingServer: false,
-  },
+  webServer: [
+    {
+      command: "node scripts/serve-out.ts",
+      url: "http://127.0.0.1:4173/fr/",
+      reuseExistingServer: false,
+    },
+    {
+      // Faux webhook Discord et service de contact réel.
+      command: "node scripts/fake-webhook.ts",
+      url: "http://127.0.0.1:4175/received",
+      reuseExistingServer: false,
+    },
+  ],
 });

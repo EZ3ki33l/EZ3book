@@ -27,6 +27,13 @@ export const en: Dictionary = {
     email: "Email",
     message: "Message",
     send: "Send",
+    sent: "Message sent, thank you.",
+    errorBadRequest:
+      "The message could not be sent: please check the fields and try again.",
+    errorRateLimited:
+      "Too many messages from your address. Please try again in an hour.",
+    errorUnavailable:
+      "The service is temporarily unavailable. Please try again later.",
   },
   security: {
     intro:

@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Geist, Geist_Mono } from "next/font/google";
 import "../globals.css";
+import { getDictionary } from "../../lib/i18n/get-dictionary";
+import { hasLocale, LOCALES } from "../../lib/i18n/locales";
+import { Intro } from "@/components/Intro";
+import { AsciiBlock } from "@/components/AsciiBlock";
+import { SiteNav } from "@/components/SiteNav";
+import { readAscii } from "@/lib/ascii";
+import { LangSwitch } from "@/components/LangSwitch";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -12,15 +20,24 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "EZ3ki33l",
-  description: "Portfolio de développeur full-stack, futur pentester",
-};
+export async function generateMetadata({
+  params,
+}: LayoutProps<"/[lang]">): Promise<Metadata> {
+  const { lang } = await params;
+  if (!hasLocale(lang)) notFound();
+  return {
+    title: "EZ3ki33l",
+    description: getDictionary(lang).meta.description,
+    alternates: {
+      languages: Object.fromEntries(LOCALES.map((l) => [l, `/${l}/`])),
+    },
+  };
+}
 
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return [{ lang: "fr" }, { lang: "en" }];
+  return LOCALES.map((lang) => ({ lang }));
 }
 
 export default async function RootLayout({
@@ -28,25 +45,31 @@ export default async function RootLayout({
   params,
 }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
+  if (!hasLocale(lang)) notFound();
+  const t = getDictionary(lang);
   return (
     <html
       lang={lang}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-lvh flex flex-col">
+        <Intro />
+        <a
+          href="#contenu"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-background focus:p-2"
+        >
+          {t.skipLink}
+        </a>
         <header className="page-width flex flex-wrap items-center justify-between gap-4 py-4">
-          <span className="font-bold">EZ3KI33L</span>
-          <nav className="flex flex-wrap gap-4">
-            <a href="#projets">projets</a>
-            <a href="#sites">sites</a>
-            <a href="#certifications">certifs</a>
-            <a href="#a-propos">à propos</a>
-            <a href="#contact">contact</a>
-          </nav>
+          <AsciiBlock {...readAscii("ez3ki33l")} label="EZ3KI33L" />
+          <SiteNav locale={lang} />
+          <LangSwitch locale={lang} />
         </header>
-        <main className="flex-1">{children}</main>
+        <main id="contenu" className="flex-1">
+          {children}
+        </main>
         <footer className="page-width border-t border-foreground/20 py-6">
-          Tous droits réservés - 2026 - 2027
+          {t.footer.rights}
         </footer>
       </body>
     </html>

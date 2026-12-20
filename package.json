@@ -15,7 +15,8 @@
     "audit": "pnpm audit --audit-level=high",
     "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test && pnpm run build",
     "gen:ascii": "node scripts/gen-ascii.ts",
-    "gen:shots": "node scripts/gen-shots.ts"
+    "gen:shots": "node scripts/gen-shots.ts",
+    "check:content": "node --env-file-if-exists=.env scripts/check-content.ts"
   },
   "dependencies": {
     "next": "16.5.2",

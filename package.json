@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:e2e": "pnpm run build && playwright test",
     "audit": "pnpm audit --audit-level=high",
-    "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test && pnpm run build"
+    "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test && pnpm run build",
+    "gen:ascii": "node scripts/gen-ascii.ts"
   },
   "dependencies": {
     "next": "16.5.2",

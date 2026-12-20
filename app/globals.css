@@ -3,6 +3,8 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --accent: #0a7a3d;
+  --alert: #b00020;
 }
 
 @theme inline {
@@ -10,6 +12,8 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --color-accent: var(--accent);
+  --color-alert: var(--alert);
 }
 
 /* Paliers d'écran : portable et tablette utilisent sm/md de Tailwind (640 et 768 px). */
@@ -17,6 +21,34 @@
   --breakpoint-3xl: 120rem; /* 1920 px : 1080p */
   --breakpoint-4xl: 160rem; /* 2560 px : 2K */
   --breakpoint-5xl: 240rem; /* 3840 px : 4K */
+}
+
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@keyframes intro-out {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: var(--background);
+  color: var(--accent);
+  font-size: 2rem;
+  font-weight: 700;
+  animation: intro-out 1.2s ease-in forwards;
 }
 
 /* Tout est en rem : agrandir la racine agrandit tout le site, en proportion de l'écran. */

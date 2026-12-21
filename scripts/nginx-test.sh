@@ -14,7 +14,8 @@ docker rm -f "$name" "$name-contact" "$name-outer" >/dev/null 2>&1 || true
 [ "${1:-up}" = down ] && { docker network rm "$net" >/dev/null 2>&1 || true; exit 0; }
 
 gen=.generated/nginx-test
-mkdir -p "$gen/tls"
+rm -rf "$gen/log"
+mkdir -p "$gen/tls" "$gen/log"
 [ -f "$gen/tls/fullchain.pem" ] || openssl req -x509 -newkey rsa:2048 -nodes -days 30 \
   -subj "/CN=ez3ki33l.ovh" -keyout "$gen/tls/privkey.pem" -out "$gen/tls/fullchain.pem" 2>/dev/null
 chmod 644 "$gen/tls/"*.pem
@@ -26,8 +27,7 @@ node scripts/csp-hashes.ts out "$gen/csp-map.conf" >/dev/null
   sed -e '/listen \[::\]/d' -e 's|listen 443 ssl http2;|listen 4174 ssl http2;|' \
       -e 's|listen 80;|listen 4177;|' \
       -e 's|127.0.0.1:8081|127.0.0.1:4178|' \
-      -e 's|/etc/letsencrypt/live/ez3ki33l.ovh/|/etc/nginx/tls/|' \
-      -e 's|/var/log/vitrine/ez3ki33l.ovh.access.log|/dev/stdout|' > "$gen/outer.conf"
+      -e 's|/etc/letsencrypt/live/ez3ki33l.ovh/|/etc/nginx/tls/|' > "$gen/outer.conf"
 
 # Réseau défini par l'utilisateur : seul il fournit le résolveur 127.0.0.11, comme en production.
 docker network inspect "$net" >/dev/null 2>&1 || docker network create "$net" >/dev/null
@@ -44,6 +44,7 @@ docker run -d --rm --init --name "$name" --network "$net" -p 127.0.0.1:4178:80 \
 docker run -d --rm --init --name "$name-outer" --network host \
   -v "$PWD/$gen/outer.conf:/etc/nginx/conf.d/default.conf:ro" \
   -v "$PWD/$gen/tls:/etc/nginx/tls:ro" \
+  -v "$PWD/$gen/log:/var/log/vitrine" \
   "$outer_image" >/dev/null
 for _ in $(seq 50); do
   # Laisse passer les changements d'interfaces créés par Docker : Chrome les signale par ERR_NETWORK_CHANGED.

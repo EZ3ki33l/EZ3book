@@ -97,6 +97,8 @@ export async function handleContact(
   const age = deps.now() - (parsed.data.startedAt ?? Number.NEGATIVE_INFINITY);
   if (age >= 0 && age < MIN_FILL_MS) return fail(400, "bad_request");
 
+  if (!deps.limiter.allowSend()) return fail(429, "rate_limited");
+
   try {
     const { status } = await deps.postWebhook(
       formatDiscordMessage(parsed.data),

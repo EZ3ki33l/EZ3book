@@ -36,6 +36,9 @@ createContactServer({
   // Horloge avancée de 10 s : un test qui remplit le formulaire vite ne tombe pas sous le délai minimal de 3 s.
   now: () => Date.now() + 10_000,
   allowedOrigin: "http://127.0.0.1:4173",
-  limiter: { allow: (ip) => limiter.allow(ip) },
+  limiter: {
+    allow: (ip) => limiter.allow(ip),
+    allowSend: () => limiter.allowSend(),
+  },
   postWebhook: createWebhookPoster(`http://127.0.0.1:${WEBHOOK_PORT}/webhook`),
 }).listen(CONTACT_PORT, "127.0.0.1");

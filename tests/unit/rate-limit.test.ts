@@ -19,27 +19,17 @@ describe("createRateLimiter", () => {
     expect(limiter.allow("1.1.1.1")).toBe(true);
   });
 
-  test("la limite globale s'applique à toutes les IP", () => {
+  test("la limite globale porte sur les envois, pas sur les requêtes", () => {
     const limiter = createRateLimiter({
       perIpPerHour: 5,
-      globalPerHour: 30,
-      now: () => 0,
-    });
-    for (let i = 0; i < 30; i++)
-      expect(limiter.allow(`10.0.0.${i}`)).toBe(true);
-    expect(limiter.allow("10.0.1.1")).toBe(false);
-  });
-
-  test("une requête refusée ne consomme pas le quota des autres", () => {
-    const limiter = createRateLimiter({
-      perIpPerHour: 1,
       globalPerHour: 2,
       now: () => 0,
     });
-    expect(limiter.allow("a")).toBe(true);
-    expect(limiter.allow("a")).toBe(false);
-    expect(limiter.allow("a")).toBe(false);
-    expect(limiter.allow("b")).toBe(true);
+    for (let i = 0; i < 10; i++)
+      expect(limiter.allow(`10.0.0.${i}`)).toBe(true);
+    expect(limiter.allowSend()).toBe(true);
+    expect(limiter.allowSend()).toBe(true);
+    expect(limiter.allowSend()).toBe(false);
   });
 
   test("une fenêtre glissante : les requêtes anciennes sortent une à une", () => {

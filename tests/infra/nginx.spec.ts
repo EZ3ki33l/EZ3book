@@ -105,6 +105,9 @@ test("le fichier HTTP de l'hôte passe nginx -t sans aucun certificat", async ()
   const { stderr } = await promisify(execFile)("docker", [
     "run",
     "--rm",
+    // Dossier des journaux, créé à la première étape de infra/deploy.md.
+    "--tmpfs",
+    "/var/log/vitrine",
     "-v",
     `${process.cwd()}/infra/nginx/outer/ez3ki33l.ovh.http.conf:/etc/nginx/conf.d/default.conf:ro`,
     "nginx:1.22-alpine@sha256:8745c93f1a1c33a8ec8c82707b9bb1c8fe9ebf2b5d82e9480e78625d809855a1",
@@ -233,4 +236,21 @@ test("/api/contact : une rafale est limitée (429)", async ({ request }) => {
       (await request.post("/api/contact", { data: "{}" })).status(),
     );
   expect(statuses).toContain(429);
+});
+
+test("journaux : l'hôte écrit les deux ports dans /var/log/vitrine, le conteneur n'enregistre aucune requête", async ({
+  request,
+}) => {
+  const mark = `trace-${Date.now()}`;
+  await request.get(`/fr/?https-${mark}`);
+  await request.get(`http://127.0.0.1:4177/?http-${mark}`, { maxRedirects: 0 });
+  const host = () =>
+    readFileSync(".generated/nginx-test/log/ez3ki33l.ovh.access.log", "utf-8");
+  await expect.poll(host).toContain(`https-${mark}`);
+  expect(host()).toContain(`http-${mark}`);
+  const { stdout, stderr } = await promisify(execFile)("docker", [
+    "logs",
+    "vitrine-nginx-test",
+  ]);
+  expect(stdout + stderr).not.toContain(mark);
 });

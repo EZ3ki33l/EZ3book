@@ -43,6 +43,16 @@ describe("collectInlineScriptHashes", () => {
     ]);
   });
 
+  test("balises en majuscules ou fermées avec une espace : reconnues comme le navigateur le ferait", async () => {
+    await page(
+      "fr/index.html",
+      '<SCRIPT SRC="/x.js"></SCRIPT><SCRIPT>a()</SCRIPT ><script>b()</script\n>',
+    );
+    expect((await collectInlineScriptHashes(dir)).get("/fr/")).toEqual(
+      [sha("a()"), sha("b()")].sort(),
+    );
+  });
+
   test("la clé est le chemin servi : dossier pour index.html, fichier sinon", async () => {
     await page("index.html", "<script>r()</script>");
     await page("404.html", "<script>n()</script>");

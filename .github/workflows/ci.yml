@@ -52,8 +52,6 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Les tests ouvrent un certificat autosigné généré par le script nginx de test.
-      - run: bash scripts/nginx-test.sh up && bash scripts/nginx-test.sh down
       - run: pnpm run test:infra
 
   gitleaks:

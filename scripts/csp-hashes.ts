@@ -7,7 +7,7 @@ import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 
 // shortcut: analyse par expression régulière, suffisante pour le HTML généré par Next, à remplacer par un vrai analyseur si une balise contient `>` dans un attribut.
-const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script>/g;
+const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi;
 
 // Chemin de route (clé de la map nginx) → hachages `sha256-…` triés et sans doublon.
 export async function collectInlineScriptHashes(
@@ -31,7 +31,7 @@ export async function collectInlineScriptHashes(
     for (const [, attrs, body] of (await readFile(file, "utf-8")).matchAll(
       SCRIPT,
     )) {
-      if (/\bsrc\s*=/.test(attrs)) continue;
+      if (/\bsrc\s*=/i.test(attrs)) continue;
       hashes.add(
         `sha256-${createHash("sha256").update(body).digest("base64")}`,
       );

@@ -248,10 +248,14 @@ describe("systemd", () => {
         ],
         { encoding: "utf-8" },
       );
-      // Les avertissements sur WorkingDirectory (absent sur ce poste) ne comptent pas.
+      // Seules nos unités comptent (l'hôte a ses propres avertissements) ; WorkingDirectory est absent hors du serveur.
       const problems = `${out.stdout}${out.stderr}`
         .split("\n")
-        .filter((l) => l && !/WorkingDirectory|\/opt\/vitrine/.test(l));
+        .filter(
+          (l) =>
+            l.includes("vitrine-build") &&
+            !/WorkingDirectory|\/opt\/vitrine/.test(l),
+        );
       expect(problems).toEqual([]);
     },
   );

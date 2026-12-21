@@ -1,15 +1,16 @@
+import Link from "next/link";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
-import { Locale } from "@/lib/i18n/locales";
+import type { Locale } from "@/lib/i18n/locales";
 
 export function SiteNav({ locale }: { locale: Locale }) {
   const t = getDictionary(locale).nav;
   return (
     <nav aria-label={t.label} className="flex flex-wrap gap-4">
-      <a href="#projets">{t.projects}</a>
-      <a href="#sites">{t.sites}</a>
-      <a href="#certifications">{t.certifications}</a>
-      <a href="#a-propos">{t.about}</a>
-      <a href="#contact">{t.contact}</a>
+      <Link href={`/${locale}/projets/`}>{t.projects}</Link>
+      <Link href={`/${locale}/sites/`}>{t.sites}</Link>
+      <Link href={`/${locale}/certifications/`}>{t.certifications}</Link>
+      <Link href={`/${locale}/a-propos/`}>{t.about}</Link>
+      <Link href={`/${locale}/contact/`}>{t.contact}</Link>
     </nav>
   );
 }

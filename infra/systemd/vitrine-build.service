@@ -1,0 +1,16 @@
+[Unit]
+Description=Construction du site vitrine (Discord et GitHub vers site statique)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/vitrine
+ExecStart=/usr/bin/docker compose -f infra/compose.yaml run --rm builder
+# nginx lit les hachages CSP au chargement : on le recharge après chaque bascule réussie.
+ExecStartPost=/usr/bin/docker compose -f infra/compose.yaml exec -T nginx nginx -s reload
+TimeoutStartSec=10min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true

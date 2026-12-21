@@ -1,5 +1,5 @@
 import z from "zod";
-import { boundedText } from "./text";
+import { boundedText } from "./text.ts";
 
 export const ContactInputSchema = z.strictObject({
   name: boundedText(1, 80, { multiline: false }),

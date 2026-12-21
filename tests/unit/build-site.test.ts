@@ -1,0 +1,231 @@
+/* eslint-disable security/detect-non-literal-fs-filename -- chemins construits depuis un dossier temporaire de test */
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  readlink,
+  realpath,
+  rm,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { buildSite, type BuildDeps } from "../../scripts/build-site.ts";
+import type { RawMessage } from "../../lib/discord/fetch-channel.ts";
+import { SiteContentSchema, type Repo } from "../../lib/content/types.ts";
+
+const OWNER = "42";
+const TOKEN = "SECRET-DISCORD-TOKEN";
+
+const message = (id: string, content: string): RawMessage => ({
+  id,
+  authorId: OWNER,
+  isBot: false,
+  webhookId: null,
+  content,
+  timestamp: "2026-12-01T10:00:00.000000+00:00",
+  editedTimestamp: null,
+});
+const project = (slug: string) =>
+  `type: project\nversion: 1\nslug: ${slug}\ntitre: Titre\nsource: private\nfr: Un projet.`;
+const repo = (name: string): Repo => ({
+  name,
+  fullName: `octo/${name}`,
+  description: null,
+  language: null,
+  stars: 1,
+  pushedAt: "2026-12-01T10:00:00Z",
+  htmlUrl: `https://github.com/octo/${name}`,
+});
+
+let dir: string;
+let clock: number;
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), "vitrine-build-"));
+  clock = Date.parse("2026-12-20T10:00:00Z");
+});
+afterEach(() => rm(dir, { recursive: true, force: true }));
+
+const deps = (over: Partial<BuildDeps> = {}): BuildDeps => ({
+  // Le jeton existe seulement dans cette fermeture, comme dans le vrai point d'entrée.
+  fetchMessages: async () => (TOKEN ? [message("1", project("a"))] : []),
+  fetchRepos: async () => [repo("r1")],
+  ownerId: OWNER,
+  runNextBuild: async (_contentFile, outDir) => {
+    await mkdir(join(outDir, "fr"), { recursive: true });
+    await writeFile(join(outDir, "fr", "index.html"), "<html>");
+  },
+  releasesDir: dir,
+  now: () => new Date((clock += 60_000)),
+  ...over,
+});
+
+const current = async () => realpath(join(dir, "current"));
+const entries = async () => (await readdir(dir)).sort();
+const versions = async () => (await entries()).filter((e) => /^\d{4}-/.test(e));
+const readJson = async (name: string) =>
+  JSON.parse(await readFile(join(dir, name), "utf-8"));
+
+describe("buildSite", () => {
+  test("publie une version, pointe `current` dessus et écrit contenu et statut", async () => {
+    const result = await buildSite(deps());
+    expect(await current()).toBe(await realpath(join(dir, result.released)));
+    expect(
+      await readFile(join(dir, "current", "fr", "index.html"), "utf-8"),
+    ).toBe("<html>");
+    // Lien relatif : il reste valable si le dossier est monté ailleurs.
+    expect(await readlink(join(dir, "current"))).toBe(result.released);
+    const content = SiteContentSchema.parse(await readJson("content.json"));
+    expect(content.items.map((i) => i.id)).toEqual(["1"]);
+    expect(content.repos.map((r) => r.name)).toEqual(["r1"]);
+    expect(await readJson("status.json")).toMatchObject({
+      rejected: [],
+      reposStale: false,
+    });
+  });
+
+  test("écrit la map CSP de la version publiée à côté de `current`", async () => {
+    const result = await buildSite(
+      deps({
+        runNextBuild: async (_c, outDir) => {
+          await mkdir(join(outDir, "fr"), { recursive: true });
+          await writeFile(
+            join(outDir, "fr", "index.html"),
+            "<script>a()</script>",
+          );
+        },
+      }),
+    );
+    const map = await readFile(join(dir, "csp-map.conf"), "utf-8");
+    expect(map).toMatch(/"\/fr\/" "'sha256-[^']+'";/);
+    expect(result.released).toBeTruthy();
+  });
+
+  test("fetchMessages lève : rien ne change, aucun dossier incomplet", async () => {
+    const first = await buildSite(deps());
+    const before = await entries();
+    await expect(
+      buildSite(
+        deps({
+          fetchMessages: async () => {
+            throw new Error("401");
+          },
+        }),
+      ),
+    ).rejects.toThrow("401");
+    expect(await current()).toBe(await realpath(join(dir, first.released)));
+    expect(await entries()).toEqual(before);
+  });
+
+  test("runNextBuild lève : même garantie, aucune trace du build raté", async () => {
+    const first = await buildSite(deps());
+    const before = await entries();
+    await expect(
+      buildSite(
+        deps({
+          runNextBuild: async (_c, outDir) => {
+            await mkdir(outDir, { recursive: true });
+            await writeFile(join(outDir, "partiel.html"), "x");
+            throw new Error("next a échoué");
+          },
+        }),
+      ),
+    ).rejects.toThrow("next a échoué");
+    expect(await current()).toBe(await realpath(join(dir, first.released)));
+    expect(await entries()).toEqual(before);
+  });
+
+  test("premier build qui échoue : pas de `current`, dossier vide", async () => {
+    await expect(
+      buildSite(
+        deps({
+          runNextBuild: async () => {
+            throw new Error("boom");
+          },
+        }),
+      ),
+    ).rejects.toThrow("boom");
+    expect(await entries()).toEqual([]);
+  });
+
+  test("fetchRepos lève : construction réussie, dépôts du précédent contenu, reposStale", async () => {
+    await buildSite(deps());
+    const result = await buildSite(
+      deps({
+        fetchRepos: async () => {
+          throw new Error("403");
+        },
+      }),
+    );
+    expect(result.reposStale).toBe(true);
+    const content = SiteContentSchema.parse(await readJson("content.json"));
+    expect(content.repos.map((r) => r.name)).toEqual(["r1"]);
+    expect(content.reposStale).toBe(true);
+    expect(await readJson("status.json")).toMatchObject({ reposStale: true });
+  });
+
+  test("fetchRepos lève sans contenu précédent : repli sur fallback.json", async () => {
+    const result = await buildSite(
+      deps({
+        fetchRepos: async () => {
+          throw new Error("403");
+        },
+      }),
+    );
+    expect(result.reposStale).toBe(true);
+    const fallback = SiteContentSchema.parse(
+      JSON.parse(
+        await readFile(join(process.cwd(), "content/fallback.json"), "utf-8"),
+      ),
+    );
+    expect((await readJson("content.json")).repos).toEqual(fallback.repos);
+  });
+
+  test("salon vide : construction réussie avec items vides", async () => {
+    await buildSite(deps({ fetchMessages: async () => [] }));
+    expect((await readJson("content.json")).items).toEqual([]);
+  });
+
+  test("5 constructions : 3 versions conservées, `current` sur la plus récente", async () => {
+    let last = "";
+    for (let i = 0; i < 5; i++) last = (await buildSite(deps())).released;
+    const kept = await versions();
+    expect(kept).toHaveLength(3);
+    expect(kept.at(-1)).toBe(last);
+    expect(await current()).toBe(await realpath(join(dir, last)));
+  });
+
+  test("`keep` personnalisé", async () => {
+    for (let i = 0; i < 4; i++) await buildSite(deps({ keep: 1 }));
+    expect(await versions()).toHaveLength(1);
+  });
+
+  test("status.json liste les rejets", async () => {
+    const result = await buildSite(
+      deps({
+        fetchMessages: async () => [
+          message("1", project("a")),
+          message("2", "pas le format"),
+        ],
+      }),
+    );
+    expect(result.rejected.map((r) => r.messageId)).toEqual(["2"]);
+    const status = await readJson("status.json");
+    expect(status.rejected[0].messageId).toBe("2");
+    expect(status.rejected[0].reasons.length).toBeGreaterThan(0);
+  });
+
+  test("le jeton Discord n'apparaît dans aucun fichier écrit", async () => {
+    await buildSite(deps());
+    const walk = async (p: string): Promise<string[]> =>
+      (await readdir(p, { withFileTypes: true })).flatMap((e) =>
+        e.isFile() ? [join(p, e.name)] : [],
+      );
+    const top = await walk(dir);
+    const site = await walk(join(dir, "current", "fr"));
+    for (const file of [...top, ...site])
+      expect(await readFile(file, "utf-8")).not.toContain(TOKEN);
+  });
+});

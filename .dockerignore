@@ -1,0 +1,16 @@
+# Jamais de secret ni de sortie de construction dans une image.
+.env*
+.git
+.github
+node_modules
+.next
+out
+releases
+.generated
+coverage
+test-results
+playwright-report
+.playwright-mcp
+.vscode
+tsconfig.tsbuildinfo
+.lighthouseci

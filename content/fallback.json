@@ -1,0 +1,61 @@
+{
+  "generatedAt": "2026-12-20T00:00:00.000Z",
+  "reposStale": false,
+  "items": [
+    {
+      "id": "1",
+      "version": 1,
+      "type": "project",
+      "slug": "todo-list",
+      "title": "todo-list",
+      "source": "github:EZ3ki33l/todo-list",
+      "link": "https://github.com/EZ3ki33l/todo-list",
+      "text": {
+        "fr": "TODO-CONTENU : todo-list web et mobile.",
+        "en": "TODO-CONTENU: web and mobile todo list."
+      }
+    },
+    {
+      "id": "2",
+      "version": 1,
+      "type": "project",
+      "slug": "listing",
+      "title": "listing",
+      "source": "github:EZ3ki33l/listing",
+      "link": "https://github.com/EZ3ki33l/listing",
+      "site": "https://listing-nu.vercel.app",
+      "text": { "fr": "TODO-CONTENU : description à écrire." }
+    },
+    {
+      "id": "3",
+      "version": 1,
+      "type": "certification",
+      "title": "TODO-CONTENU",
+      "issuer": "Google",
+      "date": "2026-11",
+      "link": "https://www.credly.com/badges/exemple",
+      "text": { "fr": "TODO-CONTENU", "en": "TODO-CONTENU" }
+    },
+    {
+      "id": "4",
+      "version": 1,
+      "type": "activity",
+      "title": "TODO-CONTENU",
+      "text": {
+        "fr": "TODO-CONTENU : activité ou passion.",
+        "en": "TODO-CONTENU: activity or passion."
+      }
+    }
+  ],
+  "repos": [
+    {
+      "name": "todo-list",
+      "fullName": "EZ3ki33l/todo-list",
+      "description": "Todo-list web et mobile",
+      "language": "TypeScript",
+      "stars": 0,
+      "pushedAt": "2026-12-01T10:00:00.000Z",
+      "htmlUrl": "https://github.com/EZ3ki33l/todo-list"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
-import { createServer } from "node:http";
+import { createServer, request } from "node:http";
 import { extname, resolve, sep } from "node:path";
 
 const ROOT = resolve("out");
@@ -19,7 +19,22 @@ const TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
 };
 
+// Remplace nginx en test : /api/contact va au service de contact (scripts/fake-webhook.ts).
+const CONTACT = { host: "127.0.0.1", port: 4176 };
+
 createServer(async (req, res) => {
+  if (req.url === "/api/contact") {
+    req.pipe(
+      request(
+        { ...CONTACT, path: req.url, method: req.method, headers: req.headers },
+        (upstream) => {
+          res.writeHead(upstream.statusCode ?? 502, upstream.headers);
+          upstream.pipe(res);
+        },
+      ).on("error", () => res.writeHead(502).end()),
+    );
+    return;
+  }
   const headers = { "X-Content-Type-Options": "nosniff" };
 
   if (req.method !== "GET" && req.method !== "HEAD") {

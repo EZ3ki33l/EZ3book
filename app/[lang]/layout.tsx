@@ -28,9 +28,6 @@ export async function generateMetadata({
   return {
     title: "EZ3ki33l",
     description: getDictionary(lang).meta.description,
-    alternates: {
-      languages: Object.fromEntries(LOCALES.map((l) => [l, `/${l}/`])),
-    },
   };
 }
 
@@ -48,12 +45,21 @@ export default async function RootLayout({
   if (!hasLocale(lang)) notFound();
   const t = getDictionary(lang);
   return (
+    // Dark Reader et d'autres extensions ajoutent des attributs sur <html> avant l'hydratation.
     <html
       lang={lang}
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        {/* Synchrone voulu : il doit s'exécuter avant le premier affichage. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="/intro-gate.js" />
+      </head>
       <body className="min-h-lvh flex flex-col">
-        <Intro />
+        <Intro>
+          <AsciiBlock {...readAscii("ez3ki33l")} label="EZ3KI33L" />
+        </Intro>
         <a
           href="#contenu"
           className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-background focus:p-2"

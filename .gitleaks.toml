@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Jeton canari factice des tests unitaires (vérifie qu'un jeton n'est jamais écrit dans un fichier)"
+regexes = ['''jeton-canari-[A-Za-z0-9-]+''']

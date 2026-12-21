@@ -2,7 +2,8 @@ import type { Dictionary } from "./fr";
 
 export const en: Dictionary = {
   meta: {
-    description: "Full-stack developer portfolio, aspiring pentester",
+    description:
+      "Support, Linux and cybersecurity: the portfolio of an aspiring pentester",
   },
   nav: {
     label: "Main navigation",
@@ -41,15 +42,15 @@ export const en: Dictionary = {
     measuresTitle: "Measures in place",
     noThirdParty:
       "No third-party script, font, image or resource: everything is served from this domain.",
-    csp: "Strict Content Security Policy (CSP): no inline script or style, connections limited to this domain.",
+    csp: "Strict Content Security Policy (CSP): only this site's scripts run, and those written inside the page are allowed one by one by their hash; no inline style, connections limited to this domain.",
     noCookies: "No cookies, no trackers, no analytics.",
     form: "The contact form is size-limited, validated on the server and protected by a honeypot field and a rate limit.",
     reportTitle: "Report a vulnerability",
     report:
-      "Write to me through the contact form with “security” at the start of your message, or encrypt your message with the PGP key below. Official contact details are in the security.txt file.",
+      "Write to me through the contact form with “security” at the start of your message, or encrypt your message with the PGP key below (1,000 characters at most before encryption). Official contact details are in the security.txt file.",
     pgpTitle: "PGP key",
     pgpFingerprint: "Fingerprint",
-    pgpTodo: "TODO-CONTENU: PGP fingerprint and key to be provided.",
+    pgpDownload: "Download the public key",
   },
   contactPage: {
     intro:
@@ -66,7 +67,7 @@ export const en: Dictionary = {
     messages:
       "The name, email and message you type are sent to Discord, which is the recipient of the messages. They are not written to any disk on the site's server. Discord keeps them under its own policy.",
     logsTitle: "Server logs",
-    logs: "nginx access logs (IP address, date, requested page) are kept for 14 days, then deleted.",
+    logs: "nginx access and error logs (IP address, date, requested page) are kept for 14 days, then deleted.",
   },
   footer: {
     rights: "All rights reserved - 2026 - 2027",
@@ -75,11 +76,19 @@ export const en: Dictionary = {
   skipLink: "Skip to content",
   notFound: { title: "Page not found", back: "Back to home" },
   content: {
-    tagline: "Full-stack TypeScript developer, aspiring pentester.",
+    displayName: "Romain, aka EZ3ki33l",
+    tagline: "Support, Linux and cybersecurity",
+    motto: "Understand how it works, then how it breaks.",
     seeProjects: "See my projects",
     contactMe: "Contact me",
     empty: "Nothing to show yet.",
-    aboutIntro: "TODO-CONTENU: introduction to write.",
+    aboutIntro: [
+      "Six years in software support taught me to troubleshoot calmly and explain problems clearly. Since then, I've turned to what really draws me: Linux, networking and security, with the goal of becoming a penetration tester.",
+      "I live in Linux, run my own Debian server and host my projects on it, from TypeScript code to deployment. Here I document what I learn, my projects and my experience, failures included.",
+    ],
+    interestsTitle: "What keeps me busy",
+    interests:
+      "Linux · Docker · Nginx · HTTPS · networking · security · PostgreSQL · TypeScript · Git",
     activities: "Activities",
     repos: "Public GitHub repositories",
     reposStale: "This list may be several hours old.",

@@ -1,5 +1,6 @@
 # Renouveler Expires avant échéance.
 Contact: https://ez3ki33l.ovh/fr/contact/
 Expires: 2027-09-30T00:00:00.000Z
+Encryption: https://ez3ki33l.ovh/pgp-key.asc
 Preferred-Languages: fr, en
 Canonical: https://ez3ki33l.ovh/.well-known/security.txt

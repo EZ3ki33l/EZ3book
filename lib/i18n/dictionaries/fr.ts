@@ -1,7 +1,8 @@
 // Dictionnaire de référence : son type fixe les clés que `en.ts` doit avoir.
 export const fr = {
   meta: {
-    description: "Portfolio de développeur full-stack, futur pentester",
+    description:
+      "Support, Linux et cybersécurité : le portfolio d'un futur pentester",
   },
   nav: {
     label: "Navigation principale",
@@ -40,15 +41,15 @@ export const fr = {
     measuresTitle: "Mesures en place",
     noThirdParty:
       "Aucun script, police, image ni ressource tiers : tout est servi depuis ce domaine.",
-    csp: "Politique de sécurité du contenu (CSP) stricte : ni script ni style en ligne, connexions limitées à ce domaine.",
+    csp: "Politique de sécurité du contenu (CSP) stricte : seuls les scripts de ce site s'exécutent, ceux écrits dans la page étant autorisés un par un par leur empreinte ; aucun style en ligne, connexions limitées à ce domaine.",
     noCookies: "Aucun cookie, aucun traceur, aucune analyse d'audience.",
     form: "Le formulaire de contact est limité en taille, validé côté serveur et protégé par un champ piège et une limite de débit.",
     reportTitle: "Signaler une vulnérabilité",
     report:
-      "Écrivez-moi par le formulaire de contact en indiquant « sécurité » en tête de message, ou chiffrez votre message avec la clé PGP ci-dessous. Les coordonnées officielles sont dans le fichier security.txt.",
+      "Écrivez-moi par le formulaire de contact en indiquant « sécurité » en tête de message, ou chiffrez votre message avec la clé PGP ci-dessous (1 000 caractères au maximum avant chiffrement). Les coordonnées officielles sont dans le fichier security.txt.",
     pgpTitle: "Clé PGP",
     pgpFingerprint: "Empreinte",
-    pgpTodo: "TODO-CONTENU : empreinte et clé PGP à fournir.",
+    pgpDownload: "Télécharger la clé publique",
   },
   contactPage: {
     intro:
@@ -65,7 +66,7 @@ export const fr = {
     messages:
       "Le nom, l'email et le message que vous saisissez sont transmis à Discord, qui est le destinataire des messages. Ils ne sont écrits sur aucun disque du serveur du site. Discord les conserve selon sa propre politique.",
     logsTitle: "Journaux du serveur",
-    logs: "Les journaux d'accès nginx (adresse IP, date, page demandée) sont conservés 14 jours, puis supprimés.",
+    logs: "Les journaux nginx, d'accès comme d'erreurs (adresse IP, date, page demandée), sont conservés 14 jours, puis supprimés.",
   },
   footer: {
     rights: "Tous droits réservés - 2026 - 2027",
@@ -74,11 +75,19 @@ export const fr = {
   skipLink: "Aller au contenu",
   notFound: { title: "Page introuvable", back: "Retour à l'accueil" },
   content: {
-    tagline: "Développeur full-stack TypeScript, futur pentester.",
+    displayName: "Romain alias EZ3ki33l",
+    tagline: "Support, Linux et cybersécurité",
+    motto: "Comprendre comment ça marche, puis comment ça casse.",
     seeProjects: "Voir mes projets",
     contactMe: "Me contacter",
     empty: "Rien à afficher pour le moment.",
-    aboutIntro: "TODO-CONTENU : présentation à écrire.",
+    aboutIntro: [
+      "Six ans de support logiciel m'ont appris à diagnostiquer un problème sans paniquer et à l'expliquer clairement. Depuis, je me suis tourné vers ce qui m'attire vraiment : Linux, les réseaux et la sécurité, avec l'objectif de devenir pentester.",
+      "Je vis sous Linux, j'administre mon propre serveur Debian et j'y héberge mes projets, du code TypeScript jusqu'au déploiement. Ici, je documente ce que j'apprends, mes projets et mes expériences, les réussites comme les ratés.",
+    ],
+    interestsTitle: "Ce qui m'occupe",
+    interests:
+      "Linux · Docker · Nginx · HTTPS · réseaux · sécurité · PostgreSQL · TypeScript · Git",
     activities: "Activités",
     repos: "Dépôts GitHub publics",
     reposStale: "Cette liste peut dater de plusieurs heures.",

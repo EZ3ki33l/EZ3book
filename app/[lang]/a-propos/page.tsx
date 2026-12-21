@@ -23,7 +23,18 @@ export default async function AboutPage({
   return (
     <div className="page-width py-12">
       <h1 className="text-2xl font-bold">{t.pages.about}</h1>
-      <p className="mt-4 max-w-[80ch]">{t.content.aboutIntro}</p>
+      <p className="mt-4 text-lg font-bold">{t.content.displayName}</p>
+      <p>{t.content.tagline}</p>
+      <p className="mt-4 italic">{t.content.motto}</p>
+      {t.content.aboutIntro.map((paragraph) => (
+        <p key={paragraph} className="mt-4 max-w-[80ch]">
+          {paragraph}
+        </p>
+      ))}
+      <h2 className="mb-2 mt-12 text-xl font-bold">
+        {t.content.interestsTitle}
+      </h2>
+      <p className="max-w-[80ch]">{t.content.interests}</p>
       <h2 className="mb-4 mt-12 text-xl font-bold">{t.content.activities}</h2>
       {activities.length === 0 ? (
         <p>{t.content.empty}</p>

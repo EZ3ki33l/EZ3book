@@ -1,3 +1,4 @@
+import { IDENTITY } from "@/content/identity";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { pageMetadata } from "@/lib/i18n/metadata";
 import { localeFrom } from "@/lib/i18n/params";
@@ -29,7 +30,17 @@ export default async function SecurityPage({
       <h2 className="mb-2 mt-12 text-xl font-bold">{s.reportTitle}</h2>
       <p className="max-w-[80ch]">{s.report}</p>
       <h2 className="mb-2 mt-12 text-xl font-bold">{s.pgpTitle}</h2>
-      <p>{s.pgpTodo}</p>
+      <dl>
+        <dt>{s.pgpFingerprint}</dt>
+        <dd>
+          <code>{IDENTITY.pgpFingerprint}</code>
+        </dd>
+      </dl>
+      <p className="mt-2">
+        <a href="/pgp-key.asc" download className="underline">
+          {s.pgpDownload}
+        </a>
+      </p>
     </div>
   );
 }

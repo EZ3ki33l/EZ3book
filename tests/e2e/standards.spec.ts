@@ -22,6 +22,7 @@ test("security.txt : champs requis, expiration dans moins d'un an", async ({
   expect(body).toMatch(/^Contact: \S+/m);
   expect(body).toMatch(/^Canonical: https:\/\/\S+/m);
   expect(body).toMatch(/^Preferred-Languages: fr, en$/m);
+  expect(body).toMatch(/^Encryption: https:\/\/ez3ki33l\.ovh\/pgp-key\.asc$/m);
   const expires = new Date(body.match(/^Expires: (\S+)$/m)?.[1] ?? "");
   expect(expires.getTime()).toBeGreaterThan(Date.now());
   expect(expires.getTime()).toBeLessThan(Date.now() + 365 * 86_400_000);
@@ -99,5 +100,44 @@ for (const lang of LANGS) {
         (v) => v.impact === "serious" || v.impact === "critical",
       ),
     ).toEqual([]);
+  });
+}
+
+for (const lang of LANGS) {
+  test(`/${lang}/securite/ : empreinte PGP et clé publique à télécharger`, async ({
+    page,
+    request,
+  }) => {
+    await page.goto(`/${lang}/securite/`);
+    const main = page.locator("main");
+    await expect(main).toContainText("8830 7E0C 46C8 4771 133A");
+    await expect(main).not.toContainText("TODO-CONTENU");
+    await expect(main.locator('a[href="/pgp-key.asc"]')).toBeVisible();
+    const key = await (await request.get("/pgp-key.asc")).text();
+    expect(key).toContain("BEGIN PGP PUBLIC KEY BLOCK");
+  });
+}
+
+for (const [lang, name, motto, tagline] of [
+  [
+    "fr",
+    "Romain alias EZ3ki33l",
+    "Comprendre comment ça marche, puis comment ça casse.",
+    "Support, Linux et cybersécurité",
+  ],
+  [
+    "en",
+    "Romain, aka EZ3ki33l",
+    "Understand how it works, then how it breaks.",
+    "Support, Linux and cybersecurity",
+  ],
+]) {
+  test(`/${lang}/ : accroche et présentation`, async ({ page }) => {
+    await page.goto(`/${lang}/`);
+    await expect(page.locator("main")).toContainText(tagline);
+    await page.goto(`/${lang}/a-propos/`);
+    const main = page.locator("main");
+    for (const text of [name, tagline, motto, "PostgreSQL"])
+      await expect(main).toContainText(text);
   });
 }

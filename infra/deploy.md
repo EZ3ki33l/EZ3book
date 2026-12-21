@@ -17,37 +17,31 @@ conteneur builder (éphémère, toutes les 15 min) ──> Discord, GitHub ; éc
 - `builder` : seul porteur des jetons Discord et GitHub, lancé par `vitrine-build.timer`.
 - L'adresse du visiteur arrive jusqu'au service par `X-Real-IP` (écrasé par l'hôte, lu par le conteneur) : la limite de débit s'applique donc par visiteur.
 
-Si le nginx de l'hôte tourne **dans Docker** plutôt que sur l'hôte, `127.0.0.1:8081` ne lui est pas joignable : rattacher le conteneur du site à son réseau et viser `vitrine-nginx-1:80`, ou publier le port sur l'adresse du pont Docker. À décider avant l'étape 5.
-
 ## 1. Préparer l'hôte
+
+Rien à installer : Docker, Compose, certbot, le pare-feu et la rétention de journald (14 jours) sont déjà en place. Ne pas installer `ufw`, qui remplacerait le pare-feu.
 
 Vérifier que le port du site est libre : `ss -ltn | grep ':8081'` (sinon choisir un autre port et le reporter dans `VITRINE_BIND` et dans `proxy_pass`).
 
+Le nginx de l'hôte écrit le journal du site dans `/var/log/vitrine/` (et non `/var/log/nginx/`, déjà tourné avec 14 conservations, donc 15 jours de fichiers). La page de confidentialité promet 14 jours :
+
 ```sh
-apt install docker.io docker-compose-v2 unattended-upgrades fail2ban ufw
-dpkg-reconfigure -plow unattended-upgrades
+install -d -m 0755 /var/log/vitrine
+cat > /etc/logrotate.d/vitrine <<'ROT'
+/var/log/vitrine/*.log {
+    daily
+    rotate 13
+    compress
+    missingok
+    notifempty
+    postrotate
+        [ -s /run/nginx.pid ] && kill -USR1 "$(cat /run/nginx.pid)"
+    endscript
+}
+ROT
 ```
 
-- `fail2ban` : activer la prison `sshd` (valeurs par défaut). Pare-feu : seuls les ports déjà ouverts pour SSH, 80 et 443 ; le port 8081 n'est publié que sur loopback.
-- Journaux (la page de confidentialité promet **14 jours**) :
-  - conteneur nginx : pilote `journald`, `MaxRetentionSec=14day` dans `/etc/systemd/journald.conf`, puis `systemctl restart systemd-journald` ;
-  - nginx de l'hôte : le journal du site est écrit dans `/var/log/vitrine/` (pas dans `/var/log/nginx/`, déjà tourné avec 14 conservations, donc 15 jours de fichiers). Rotation de 14 jours exactement :
-    ```sh
-    install -d -m 0755 /var/log/vitrine
-    cat > /etc/logrotate.d/vitrine <<'ROT'
-    /var/log/vitrine/*.log {
-        daily
-        rotate 13
-        compress
-        missingok
-        notifempty
-        postrotate
-            [ -s /run/nginx.pid ] && kill -USR1 "$(cat /run/nginx.pid)"
-        endscript
-    }
-    ROT
-    ```
-- Sauvegarde : aucune donnée à sauvegarder (site reconstruit depuis Discord et GitHub). Conserver une copie de `/etc/vitrine/*.env` dans un gestionnaire de secrets.
+Aucune donnée à sauvegarder (site reconstruit depuis Discord et GitHub). Conserver une copie de `/etc/vitrine/*.env` dans un gestionnaire de secrets.
 
 ## 2. Secrets (fichiers 0600, hors dépôt)
 
@@ -75,6 +69,8 @@ DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
 ALLOWED_ORIGIN=https://ez3ki33l.ovh
 ```
 
+Conseils : un bot dédié en lecture seule, un jeton GitHub limité au public, et pour le webhook un salon **différent** de celui des alertes de sécurité du serveur.
+
 ## 3. Installer le code et les dossiers
 
 ```sh
@@ -96,17 +92,17 @@ curl -sI http://127.0.0.1:8081/fr/        # 200 et les huit en-têtes
 
 ## 5. Brancher le nginx de l'hôte
 
-Prérequis, dans `nginx.conf` (ils touchent **tous** les sites de l'hôte : à valider) :
-
-- `server_tokens off;` (sinon `Server: nginx/x.y.z`).
-- Facultatif mais recommandé : `ssl_protocols TLSv1.2 TLSv1.3;` (le fichier HTTPS du site le fixe déjà pour lui-même).
-
 Dans cet ordre (le bloc 443 sans certificat fait échouer `nginx -t` et peut bloquer les autres sites) :
 
-1. **Port 80 :** copier `ez3ki33l.ovh.http.conf` dans `sites-available/` (lien dans `sites-enabled/`), adapter le dossier ACME à celui de certbot, puis `nginx -t && systemctl reload nginx`.
-2. **Certificat** pour `ez3ki33l.ovh` **et** `www.ez3ki33l.ovh`, avec la méthode déjà utilisée sur ce serveur (`--webroot -w <dossier ACME>` ou `--nginx`). Les DNS `@` et `www` pointent déjà vers le serveur.
-3. **TLS :** copier `ez3ki33l.ovh.https.conf` de la même façon (adapter les chemins de certificat), vérifier qu'aucun `add_header` du contexte `http` ne s'applique à ce site, puis `nginx -t && systemctl reload nginx`.
-4. `certbot renew --dry-run` : le renouvellement recharge nginx comme pour les autres sites (aucun certificat à copier).
+1. **Port 80 :** copier `ez3ki33l.ovh.http.conf` dans `sites-available/` (lien dans `sites-enabled/`), puis `nginx -t && systemctl reload nginx`.
+2. **Certificat**, avec le greffon nginx sans réécriture des fichiers. Le crochet recharge nginx à chaque renouvellement (`certonly` ne le fait pas seul) :
+   ```sh
+   certbot certonly --nginx --deploy-hook "systemctl reload nginx" -d ez3ki33l.ovh -d www.ez3ki33l.ovh
+   ```
+3. **TLS :** copier `ez3ki33l.ovh.https.conf` de la même façon, puis `nginx -t && systemctl reload nginx`.
+4. `certbot renew --dry-run`.
+
+Sous nginx 1.22, `http2` sur une ligne `listen` s'applique à tout le port : les autres sites servis sur 443 passeront aussi en HTTP/2.
 
 ## 6. Planifier la construction
 
@@ -135,7 +131,7 @@ docker compose -f infra/compose.yaml up -d nginx contact
 
 ## Liste de contrôle de mise en ligne
 
-- [ ] DNS : `@` et `www` en A vers le serveur (présents). `CAA` facultatif. DNSSEC à activer dans la zone OVH. Pas d'AAAA tant que le serveur n'est pas joignable en IPv6.
+- [ ] DNS : `@` et `www` en A vers le serveur, DNSSEC actif (en place). Pas d'AAAA tant que le site n'écoute pas en IPv6 côté DNS. `CAA` facultatif.
 - [ ] Certificat valide pour `ez3ki33l.ovh` et `www`, `certbot renew --dry-run` réussi.
 - [ ] `www` redirige en 301 vers le domaine nu (`curl -sI https://www.ez3ki33l.ovh/`).
 - [ ] `curl -sI https://ez3ki33l.ovh/fr/` : les huit en-têtes, chacun une seule fois, pas de numéro de version dans `Server`.

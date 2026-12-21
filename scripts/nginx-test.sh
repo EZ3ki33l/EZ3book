@@ -8,6 +8,8 @@ cd "$(dirname "$0")/.."
 name=vitrine-nginx-test
 net=vitrine-test
 image=nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+# Version du nginx de l'hôte en production (Debian 12).
+outer_image=nginx:1.22-alpine@sha256:8745c93f1a1c33a8ec8c82707b9bb1c8fe9ebf2b5d82e9480e78625d809855a1
 docker rm -f "$name" "$name-contact" "$name-outer" >/dev/null 2>&1 || true
 [ "${1:-up}" = down ] && { docker network rm "$net" >/dev/null 2>&1 || true; exit 0; }
 
@@ -19,10 +21,10 @@ chmod 644 "$gen/tls/"*.pem
 node scripts/csp-hashes.ts out "$gen/csp-map.conf" >/dev/null
 
 # Configuration de l'hôte, avec les seuls changements que le poste de test impose (ports, certificats).
-# `server_tokens off` vient de nginx.conf en production (prérequis documenté dans le fichier HTTPS).
+# `server_tokens off` est déjà dans le nginx.conf de l'hôte.
 { echo 'server_tokens off;'; cat infra/nginx/outer/ez3ki33l.ovh.http.conf infra/nginx/outer/ez3ki33l.ovh.https.conf; } |
-  sed -e 's|listen 443 ssl;|listen 4174 ssl;|' -e 's|listen \[::\]:443 ssl;||' \
-      -e 's|listen 80;|listen 4177;|' -e 's|listen \[::\]:80;||' \
+  sed -e '/listen \[::\]/d' -e 's|listen 443 ssl http2;|listen 4174 ssl http2;|' \
+      -e 's|listen 80;|listen 4177;|' \
       -e 's|127.0.0.1:8081|127.0.0.1:4178|' \
       -e 's|/etc/letsencrypt/live/ez3ki33l.ovh/|/etc/nginx/tls/|' \
       -e 's|/var/log/vitrine/ez3ki33l.ovh.access.log|/dev/stdout|' > "$gen/outer.conf"
@@ -42,7 +44,7 @@ docker run -d --rm --init --name "$name" --network "$net" -p 127.0.0.1:4178:80 \
 docker run -d --rm --init --name "$name-outer" --network host \
   -v "$PWD/$gen/outer.conf:/etc/nginx/conf.d/default.conf:ro" \
   -v "$PWD/$gen/tls:/etc/nginx/tls:ro" \
-  "$image" >/dev/null
+  "$outer_image" >/dev/null
 for _ in $(seq 50); do
   # Laisse passer les changements d'interfaces créés par Docker : Chrome les signale par ERR_NETWORK_CHANGED.
   curl -ksf -o /dev/null https://127.0.0.1:4174/fr/ && { sleep 2; exit 0; }

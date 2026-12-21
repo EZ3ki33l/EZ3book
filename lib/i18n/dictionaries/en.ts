@@ -53,8 +53,6 @@ export const en: Dictionary = {
     pgpDownload: "Download the public key",
   },
   contactPage: {
-    intro:
-      "The form works without JavaScript. I do not publish an email address: your message reaches my private space directly.",
     otherWays: "Other ways",
     github: "GitHub profile",
   },

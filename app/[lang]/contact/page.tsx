@@ -1,6 +1,5 @@
 import { ContactForm } from "@/components/ContactForm";
 import { ExternalLink } from "@/components/ExternalLink";
-import { Localized } from "@/components/Localized";
 import { IDENTITY } from "@/content/identity";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { pageMetadata } from "@/lib/i18n/metadata";
@@ -21,8 +20,6 @@ export default async function ContactPage({
   return (
     <div className="page-width py-12">
       <h1 className="text-2xl font-bold">{t.pages.contact}</h1>
-      <p className="mt-4 max-w-[80ch]">{t.contactPage.intro}</p>
-      <Localized text={IDENTITY.contactNote} locale={lang} />
       <div className="mt-8">
         <ContactForm locale={lang} />
       </div>

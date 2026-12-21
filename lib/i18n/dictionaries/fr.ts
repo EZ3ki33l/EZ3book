@@ -52,8 +52,6 @@ export const fr = {
     pgpDownload: "Télécharger la clé publique",
   },
   contactPage: {
-    intro:
-      "Le formulaire fonctionne sans JavaScript. Je ne publie pas d'adresse email : le message m'arrive directement sur mon espace privé.",
     otherWays: "Autres moyens",
     github: "Profil GitHub",
   },

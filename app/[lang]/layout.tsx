@@ -6,6 +6,7 @@ import { getDictionary } from "../../lib/i18n/get-dictionary";
 import { hasLocale, LOCALES } from "../../lib/i18n/locales";
 import { Intro } from "@/components/Intro";
 import { AsciiBlock } from "@/components/AsciiBlock";
+import { LogoGlitch } from "@/components/Scramble";
 import { SiteNav } from "@/components/SiteNav";
 import { readAscii, readAsciiFile } from "@/lib/ascii";
 import { LangSwitch } from "@/components/LangSwitch";
@@ -69,7 +70,7 @@ export default async function RootLayout({
         </a>
         <SiteHeader>
           {/* Grande bannière en haut de page, petite sur téléphone et dans l'en-tête réduit (styles : .logo-small). */}
-          <div>
+          <LogoGlitch>
             <span className="sr-only">EZ3ki33l</span>
             <pre
               aria-hidden="true"
@@ -83,7 +84,7 @@ export default async function RootLayout({
             >
               {readAsciiFile("ez3ki33l", "small").trimEnd()}
             </pre>
-          </div>
+          </LogoGlitch>
           <SiteNav locale={lang} />
           <LangSwitch locale={lang} />
         </SiteHeader>

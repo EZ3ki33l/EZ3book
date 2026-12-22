@@ -2,7 +2,7 @@
 export const fr = {
   meta: {
     description:
-      "Romain, alias EZ3ki33l : du support logiciel à la cybersécurité. Mes projets, mon serveur Debian et mon chemin vers le pentest.",
+      "Romain, alias EZ3ki33l : du support logiciel à la sécurité offensive. Projets, serveur Debian auto-hébergé et choix techniques documentés.",
   },
   nav: {
     label: "Navigation principale",
@@ -41,15 +41,15 @@ export const fr = {
   },
   security: {
     intro:
-      "Ce site n'est qu'un ensemble de pages fixes : pas de base de données, pas de compte, pas de cookie. Seul le formulaire de contact passe par un petit programme sur le serveur, isolé du reste.",
+      "Ce site est entièrement statique : ni base de données, ni compte, ni cookie. Seul le formulaire de contact passe par un service dédié, isolé du reste du serveur.",
     measuresTitle: "Mesures en place",
     measures: [
       {
-        label: "Code injecté bloqué",
-        text: "Le navigateur n'exécute que le code écrit pour ce site. Si quelqu'un parvenait à glisser un script dans une page, il serait bloqué.",
+        label: "Scripts injectés bloqués",
+        text: "Le navigateur n'exécute que les scripts de ce site, chacun autorisé par son empreinte. Un script injecté dans une page ne s'exécuterait pas.",
       },
       {
-        label: "Tout est hébergé ici",
+        label: "Aucune ressource externe",
         text: "Aucune page ne fait appel à un autre site, ni pour le code, ni pour les polices, ni pour les images.",
       },
       {
@@ -58,7 +58,7 @@ export const fr = {
       },
       {
         label: "Formulaire protégé",
-        text: "Le serveur vérifie chaque message, refuse ceux qui sont trop longs, repère les robots et limite le nombre d'envois.",
+        text: "Le serveur vérifie chaque message, refuse ceux qui sont trop longs, écarte les envois automatisés et limite le nombre d'envois.",
       },
     ],
     reportTitle: "Signaler une faille",
@@ -73,10 +73,10 @@ export const fr = {
     pgpDownload: "Télécharger la clé publique (.asc)",
   },
   contactPage: {
-    otherWays: "Ailleurs",
+    otherWays: "Autres moyens",
     github: "Mon profil GitHub",
     securityHint:
-      "Une faille à signaler ? Tout est expliqué dans la section sécurité.",
+      "Pour signaler une vulnérabilité, la démarche est décrite dans la section sécurité.",
     securityLink: "la section sécurité",
   },
   privacy: {
@@ -103,12 +103,23 @@ export const fr = {
     motto: "Comprendre comment ça marche, puis comment ça casse.",
     seeProjects: "Voir mes projets",
     contactMe: "Me contacter",
+    robotBreak: "casser le robot",
+    robotFix: "réparer le robot",
+    // Fiche neofetch d'À propos : les faits, que le texte ne répète pas (5 lignes, voir .neofetch dans
+    // globals.css).
+    neofetch: [
+      { label: "OS", value: "Debian" },
+      { label: "Parcours", value: "support logiciel, 6 ans" },
+      { label: "Objectif", value: "pentester" },
+      { label: "Stack", value: "TypeScript, Docker, Nginx" },
+      { label: "Hébergement", value: "serveur personnel" },
+    ],
     empty: "Rien ici pour l'instant.",
     aboutIntro: [
-      "Six ans de support logiciel m'ont appris à diagnostiquer un problème sans paniquer et à l'expliquer clairement. Depuis, je me suis tourné vers ce qui m'attire vraiment : Linux, les réseaux et la sécurité, avec l'objectif de devenir pentester.",
-      "Je vis sous Linux, j'administre mon propre serveur Debian et j'y héberge mes projets, du code TypeScript jusqu'au déploiement. Ici, je documente ce que j'apprends, mes projets et mes expériences, les réussites comme les ratés.",
+      "Le support m'a appris une méthode : reproduire le problème, en isoler la cause, l'expliquer simplement. J'applique aujourd'hui la même démarche à la sécurité offensive.",
+      "Ce site en est le terrain d'essai : je l'héberge, l'administre et en documente les choix, y compris ceux qui n'ont pas fonctionné.",
     ],
-    interestsTitle: "Ce qui m'occupe",
+    interestsTitle: "En pratique",
     interestsPause: "Mettre en pause",
     interestsPlay: "Reprendre",
     interests: [
@@ -199,6 +210,39 @@ export const fr = {
     openSite: "Voir le site",
     noCapture: "Pas de capture d'écran",
     capture: "Capture d'écran de",
+  },
+  terminal: {
+    open: "terminal",
+    label: "Terminal du site",
+    input: "Commande",
+    welcome:
+      "Tapez help pour la liste des commandes, Échap pour fermer. La touche T ouvre ce terminal ; raccourci off la désactive.",
+    help: [
+      "help           les commandes",
+      "whoami         qui je suis",
+      "ls             les sections de la page",
+      "cd projets     aller à une section (ou juste : projets)",
+      "clear          effacer l'écran",
+      "exit           fermer le terminal",
+      "raccourci off  couper la touche T (on : la remettre)",
+    ],
+    notFound: "{cmd} : commande introuvable. Tapez help.",
+    noSection: "cd : {name} : section introuvable. Tapez ls.",
+    sudo: "Permission refusée. Bien essayé.",
+    shortcutOff: "Touche T coupée jusqu'au rechargement de la page.",
+    shortcutOn: "Touche T remise.",
+    shortcutUsage: "raccourci off ou raccourci on",
+    // Nom d'une section dans cette langue, par identifiant.
+    sections: {
+      accueil: "accueil",
+      interets: "interets",
+      "a-propos": "a-propos",
+      projets: "projets",
+      sites: "sites",
+      certifications: "certifications",
+      securite: "securite",
+      contact: "contact",
+    },
   },
 };
 

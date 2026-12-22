@@ -37,7 +37,8 @@ for (const lang of LANGS) {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto(`/${lang}/`);
-    const form = page.locator("form");
+    // Celui de la section Contact (le terminal de l'accueil a le sien).
+    const form = page.locator("#contact form");
     await expect(form).toHaveAttribute("action", "/api/contact");
     await expect(form).toHaveAttribute("method", "post");
     for (const name of ["name", "email", "message", "website", "lang"])

@@ -121,8 +121,8 @@ export function SectionScroll() {
       glide(next);
     };
 
-    // Liens vers une ancre de cette page (menu, boutons) : même glissement. L'adresse est mise à jour
-    // à l'arrivée, ce qui place aussi le point de départ de la touche Tab sur la section.
+    // Liens vers une ancre de cette page (menu, boutons) : même glissement, sans toucher à l'adresse.
+    // Le focus passe sur la cible à l'arrivée : la touche Tab repart de là, comme après une ancre.
     const onClick = (event: MouseEvent) => {
       const link = (event.target as Element).closest?.("a[href*='#']");
       if (
@@ -133,7 +133,6 @@ export function SectionScroll() {
         event.ctrlKey ||
         event.shiftKey ||
         event.altKey ||
-        reduced.matches ||
         link.pathname !== location.pathname
       )
         return;
@@ -142,9 +141,13 @@ export function SectionScroll() {
       );
       if (!target) return;
       event.preventDefault();
-      glide(topOf(target), () => {
-        location.hash = link.hash;
-      });
+      const arrive = () => {
+        if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+      };
+      if (!reduced.matches) return glide(topOf(target), arrive);
+      scrollTo({ top: topOf(target), behavior: "instant" });
+      arrive();
     };
 
     // Anime le contenu à chaque arrivée d'une section (styles : .screen[data-in]). Sans ce script,

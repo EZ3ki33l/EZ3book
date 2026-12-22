@@ -10,8 +10,12 @@ import {
   SitesContent,
 } from "@/components/sections";
 import { Interests } from "@/components/Interests";
+import { Neofetch } from "@/components/Neofetch";
+import { Robot } from "@/components/Robot";
+import { ScrambleTitle } from "@/components/Scramble";
 import { SectionScroll } from "@/components/SectionScroll";
 import { SlideLink } from "@/components/SlideLink";
+import { Terminal } from "@/components/Terminal";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { pageMetadata } from "@/lib/i18n/metadata";
 import { localeFrom } from "@/lib/i18n/params";
@@ -28,13 +32,13 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">) {
 const button =
   "border border-foreground px-4 py-2 hover:bg-foreground hover:text-background";
 
-function Title({ children }: { children: ReactNode }) {
+function Title({ children }: { children: string }) {
   return (
     <h2 className="mb-4 text-3xl font-bold md:mb-8">
       <span aria-hidden="true" className="text-accent">
         ~/
       </span>
-      {children}
+      <ScrambleTitle text={children} />
     </h2>
   );
 }
@@ -71,7 +75,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
       {/* Premier écran : qui, quoi, et les deux actions. */}
       <section id="accueil" className="screen">
-        <div className="page-width">
+        <div className="page-width relative">
           <p className="max-w-[22ch] text-4xl font-bold leading-tight md:text-6xl">
             {c.motto}
             <span aria-hidden="true" className="cursor text-accent">
@@ -82,14 +86,17 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             <span className="block font-bold">{c.displayName}</span>{" "}
             <span className="block">{c.tagline}</span>
           </h1>
-          <p className="mt-8 flex flex-wrap gap-4">
+          {/* div et non p : le terminal contient une fenêtre (dialog), interdite dans un paragraphe. */}
+          <div className="mt-8 flex flex-wrap gap-4">
             <a href="#projets" className={button}>
               {c.seeProjects}
             </a>
             <a href="#contact" className={button}>
               {c.contactMe}
             </a>
-          </p>
+            <Terminal locale={lang} className={button} />
+          </div>
+          <Robot locale={lang} />
         </div>
       </section>
 
@@ -103,7 +110,12 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <div id="a-propos-texte" tabIndex={-1}>
             <div className="page-width">
               <Title>{t.pages.about}</Title>
-              <AboutText locale={lang} />
+              <div className="xl:flex xl:items-start xl:justify-between xl:gap-12">
+                <div>
+                  <AboutText locale={lang} />
+                </div>
+                <Neofetch locale={lang} />
+              </div>
               {has.activities && (
                 <SlideLink
                   href="#activites"

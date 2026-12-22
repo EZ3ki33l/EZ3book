@@ -104,10 +104,10 @@ test("intro jouée une seule fois : ni lien, ni rechargement, ni changement de l
   await expect(page.locator(".intro")).toHaveCount(0);
 
   await page.getByRole("link", { name: "projets", exact: true }).click();
-  await expect(page).toHaveURL(/\/fr\/#projets$/);
+  await expect(page.locator("#projets")).toBeFocused();
   await expect(page.locator(".intro")).toHaveCount(0, { timeout: SHORT });
 
-  // La langue change, la section reste : /fr/#projets -> /en/#projets.
+  // La langue change, la section reste : /fr/ (sur Projets) -> /en/#projets.
   await page.getByRole("link", { name: "English" }).click();
   await expect(page).toHaveURL(/\/en\/#projets$/);
   await expect(page.locator(".intro")).toHaveCount(0, { timeout: SHORT });

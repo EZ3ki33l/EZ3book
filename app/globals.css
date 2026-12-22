@@ -366,6 +366,62 @@ body:has(main > section.screen:nth-of-type(even):last-of-type) footer {
   }
 }
 
+/* Fiche neofetch d'À propos (components/Neofetch.tsx) : la commande s'écrit, puis la sortie descend
+   ligne par ligne (8 paliers pour ses 8 lignes). Sans script (pas de data-in), tout reste affiché. */
+@keyframes write-down {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .screen[data-in] .neofetch-cmd {
+    animation: type-in 0.4s steps(10) both;
+  }
+  .screen[data-in] .neofetch-out {
+    animation: write-down 0.6s steps(8) 0.5s both;
+  }
+}
+
+/* Robot de l'accueil (components/Robot.tsx) : trois images superposées, la légende dessous.
+   Cassé, seule la troisième reste. */
+.robot > :not(:last-child) {
+  grid-area: 1 / 1;
+}
+.robot > :nth-child(2),
+.robot > :nth-child(3),
+.robot[data-casse] > :nth-child(1) {
+  visibility: hidden;
+}
+.robot[data-casse] > :nth-child(3) {
+  visibility: visible;
+}
+@keyframes robot-tic {
+  50% {
+    visibility: hidden;
+  }
+}
+@keyframes robot-tac {
+  50% {
+    visibility: visible;
+  }
+}
+/* Le robot s'agite 3 s après l'intro, puis au survol ou au focus : jamais sans fin de lui-même
+   (WCAG 2.2.2). Même nom d'animation partout : passer d'une règle à l'autre ne la relance pas. */
+@media (prefers-reduced-motion: no-preference) {
+  .robot:not([data-casse]) > :nth-child(1) {
+    animation: robot-tic 0.5s steps(1) 1.2s 6;
+  }
+  .robot:not([data-casse]) > :nth-child(2) {
+    animation: robot-tac 0.5s steps(1) 1.2s 6;
+  }
+  .robot:not([data-casse]):is(:hover, :focus-visible) > :nth-child(1) {
+    animation: robot-tic 0.5s steps(1) infinite;
+  }
+  .robot:not([data-casse]):is(:hover, :focus-visible) > :nth-child(2) {
+    animation: robot-tac 0.5s steps(1) infinite;
+  }
+}
+
 /* Barre de défilement : contraste avec la section au milieu de l'écran (SectionScroll pose data-inverse). */
 html {
   scrollbar-color: var(--ink) var(--paper);
@@ -402,6 +458,10 @@ html[data-inverse] {
 .slider > * {
   flex: 0 0 100%;
   scroll-snap-align: start;
+  outline: none;
+}
+/* Cible d'un lien interne : le focus y est posé (SectionScroll) pour Tab, sans contour sur tout l'écran. */
+:is(main, .screen):focus {
   outline: none;
 }
 @media (prefers-reduced-motion: no-preference) {

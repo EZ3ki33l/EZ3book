@@ -3,7 +3,7 @@ import type { Dictionary } from "./fr";
 export const en: Dictionary = {
   meta: {
     description:
-      "Romain, aka EZ3ki33l: from software support to cybersecurity. My projects, my Debian server and my path to pentesting.",
+      "Romain, aka EZ3ki33l: from software support to offensive security. Projects, a self-hosted Debian server and documented technical choices.",
   },
   nav: {
     label: "Main navigation",
@@ -42,15 +42,15 @@ export const en: Dictionary = {
   },
   security: {
     intro:
-      "This site is just a set of fixed pages: no database, no accounts, no cookies. Only the contact form goes through a small program on the server, kept apart from the rest.",
+      "This site is fully static: no database, no accounts, no cookies. Only the contact form goes through a dedicated service, isolated from the rest of the server.",
     measuresTitle: "Measures in place",
     measures: [
       {
-        label: "Injected code is blocked",
-        text: "The browser only runs code written for this site. If someone managed to slip a script into a page, it would be blocked.",
+        label: "Injected scripts are blocked",
+        text: "The browser only runs this site's scripts, each allowed by its hash. A script injected into a page would not run.",
       },
       {
-        label: "Everything is hosted here",
+        label: "No external resources",
         text: "No page calls on another site, whether for code, fonts or images.",
       },
       {
@@ -59,7 +59,7 @@ export const en: Dictionary = {
       },
       {
         label: "Protected form",
-        text: "The server checks every message, turns down overly long ones, spots bots and limits how many can be sent.",
+        text: "The server checks every message, turns down overly long ones, filters out automated submissions and limits how many can be sent.",
       },
     ],
     reportTitle: "Report a vulnerability",
@@ -74,10 +74,10 @@ export const en: Dictionary = {
     pgpDownload: "Download the public key (.asc)",
   },
   contactPage: {
-    otherWays: "Elsewhere",
+    otherWays: "Other channels",
     github: "My GitHub profile",
     securityHint:
-      "Found a vulnerability? Everything is explained in the security section.",
+      "To report a vulnerability, the process is described in the security section.",
     securityLink: "the security section",
   },
   privacy: {
@@ -104,12 +104,21 @@ export const en: Dictionary = {
     motto: "Understand how it works, then how it breaks.",
     seeProjects: "See my projects",
     contactMe: "Contact me",
+    robotBreak: "break the robot",
+    robotFix: "fix the robot",
+    neofetch: [
+      { label: "OS", value: "Debian" },
+      { label: "Career", value: "software support, 6 years" },
+      { label: "Goal", value: "penetration tester" },
+      { label: "Stack", value: "TypeScript, Docker, Nginx" },
+      { label: "Hosting", value: "personal server" },
+    ],
     empty: "Nothing here yet.",
     aboutIntro: [
-      "Six years in software support taught me to troubleshoot calmly and explain problems clearly. Since then, I've turned to what really draws me: Linux, networking and security, with the goal of becoming a penetration tester.",
-      "I live in Linux, run my own Debian server and host my projects on it, from TypeScript code to deployment. Here I document what I learn, my projects and my experience, failures included.",
+      "Support work taught me a method: reproduce the problem, isolate its cause, explain it plainly. I now apply the same approach to offensive security.",
+      "This site is my testing ground: I host it, run it and document its design choices, including the ones that did not work.",
     ],
-    interestsTitle: "What keeps me busy",
+    interestsTitle: "In practice",
     interestsPause: "Pause",
     interestsPlay: "Resume",
     interests: [
@@ -200,5 +209,37 @@ export const en: Dictionary = {
     openSite: "Visit the site",
     noCapture: "No screenshot",
     capture: "Screenshot of",
+  },
+  terminal: {
+    open: "terminal",
+    label: "Site terminal",
+    input: "Command",
+    welcome:
+      "Type help to see the commands, Esc to close. The T key opens this terminal; shortcut off disables it.",
+    help: [
+      "help          the commands",
+      "whoami        who I am",
+      "ls            the sections of the page",
+      "cd projects   go to a section (or just: projects)",
+      "clear         clear the screen",
+      "exit          close the terminal",
+      "shortcut off  disable the T key (on: restore it)",
+    ],
+    notFound: "{cmd}: command not found. Type help.",
+    noSection: "cd: {name}: no such section. Type ls.",
+    sudo: "Permission denied. Nice try.",
+    shortcutOff: "T key disabled until the page reloads.",
+    shortcutOn: "T key restored.",
+    shortcutUsage: "shortcut off or shortcut on",
+    sections: {
+      accueil: "home",
+      interets: "interests",
+      "a-propos": "about",
+      projets: "projects",
+      sites: "sites",
+      certifications: "certifications",
+      securite: "security",
+      contact: "contact",
+    },
   },
 };

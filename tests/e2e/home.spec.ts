@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 const top = (page: Page, id: string) =>
@@ -33,9 +34,11 @@ test("accueil : le menu mène à la section, sans changer de page", async ({
   await page.goto("/fr/");
   await page.locator(".intro").click();
   await page.getByRole("link", { name: "certifs", exact: true }).click();
-  await expect(page).toHaveURL(/\/fr\/#certifications$/);
   await expect.poll(() => top(page, "certifications")).toBe(0);
-  // Remonté en haut, l'adresse garde l'ancre : le même lien doit y ramener.
+  // L'adresse ne change pas ; le focus passe sur la section, d'où Tab repart.
+  await expect(page.locator("#certifications")).toBeFocused();
+  await expect(page).toHaveURL(/\/fr\/$/);
+  // Remonté en haut, le même lien doit y ramener.
   await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   await page.getByRole("link", { name: "certifs", exact: true }).click();
   await expect.poll(() => top(page, "certifications")).toBe(0);
@@ -72,7 +75,7 @@ test("accueil : le menu fait glisser la page jusqu'à la section, en douceur", a
   await recordScroll(page);
   await page.getByRole("link", { name: "à propos", exact: true }).click();
   await expect.poll(() => top(page, "a-propos")).toBe(0);
-  await expect(page).toHaveURL(/\/fr\/#a-propos$/);
+  await expect(page).toHaveURL(/\/fr\/$/);
   const { steps, duration } = await movement(page);
   expect(steps).toBeGreaterThan(3);
   expect(duration).toBeGreaterThan(600);
@@ -182,6 +185,124 @@ test("accueil : le contenu d'une section s'anime à son arrivée", async ({
   await expect(section).toHaveAttribute("data-in");
   // L'animation se termine et laisse le contenu visible.
   await expect(section.locator("h2")).toHaveCSS("opacity", "1");
+});
+
+test("accueil : le terminal répond à sa liste de commandes et mène aux sections", async ({
+  page,
+}) => {
+  await page.goto("/fr/");
+  await page.locator(".intro").click();
+  const terminal = page.getByRole("dialog", { name: "Terminal du site" });
+  const input = terminal.getByRole("textbox", { name: "Commande" });
+  const log = terminal.getByRole("log");
+  const type = async (command: string) => {
+    await input.fill(command);
+    await input.press("Enter");
+  };
+
+  await page.keyboard.press("t");
+  await expect(terminal).toBeVisible();
+  await expect(input).toBeFocused();
+  await type("whoami");
+  await expect(log).toContainText("Romain alias EZ3ki33l");
+  await type("rm -rf /");
+  await expect(log).toContainText("rm : commande introuvable");
+  await type("cd Sécurité");
+  await expect(terminal).toBeHidden();
+  await expect.poll(() => top(page, "securite")).toBe(0);
+  await expect(page).toHaveURL(/\/fr\/$/);
+
+  // Le bouton de l'accueil l'ouvre aussi, Échap le ferme.
+  await page.locator("#accueil").evaluate((e) => e.scrollIntoView());
+  await page.getByRole("button", { name: "terminal T" }).click();
+  await expect(terminal).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(terminal).toBeHidden();
+
+  // Dans un champ, t reste une lettre.
+  await page.getByLabel("Nom").focus();
+  await page.keyboard.press("t");
+  await expect(page.getByLabel("Nom")).toHaveValue("t");
+  await expect(terminal).toBeHidden();
+
+  // La touche se coupe (WCAG 2.1.4), puis se remet.
+  await page.getByLabel("Nom").blur();
+  await page.keyboard.press("t");
+  await type("raccourci off");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("t");
+  await expect(terminal).toBeHidden();
+  await page.getByRole("button", { name: "terminal T" }).click();
+  await type("raccourci on");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("t");
+  await expect(terminal).toBeVisible();
+});
+
+test("accueil : le robot se casse au clic et se répare ; rien sous 1280 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/fr/");
+  await page.locator(".intro").click();
+  const frames = page.locator(".robot > [aria-hidden]");
+  await page.getByRole("button", { name: "casser le robot" }).click();
+  await expect(frames.nth(2)).toBeVisible();
+  await expect(frames.nth(0)).toBeHidden();
+  await page.getByRole("button", { name: "réparer le robot" }).click();
+  await expect(frames.nth(2)).toBeHidden();
+
+  // Plus étroit, il chevaucherait la devise.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(
+    page.getByRole("button", { name: "casser le robot" }),
+  ).toBeHidden();
+});
+
+test("accueil : le logo se déchire au survol puis se remet ; les titres restent lisibles", async ({
+  page,
+}) => {
+  await page.goto("/fr/");
+  await page.locator(".intro").click();
+  const logo = page.locator(".logo-wide");
+  // Lu dans le fichier : la page se déchire aussi une fois au chargement, à 1,3 s.
+  const original = readFileSync("content/ascii/ez3ki33l-wide.txt", "utf8");
+  await logo.hover();
+  await expect.poll(() => logo.textContent()).not.toBe(original);
+  await expect.poll(() => logo.textContent()).toBe(original);
+
+  // Un titre se brouille à l'arrivée de sa section ; les lecteurs d'écran lisent la copie fixe.
+  await page
+    .locator("#projets")
+    .evaluate((e) => e.scrollIntoView({ behavior: "instant" }));
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Projets", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("#projets h2 [aria-hidden]").last()).toHaveText(
+    "Projets",
+  );
+});
+
+test("accueil : fiche neofetch dans À propos, à toutes les tailles", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/fr/#a-propos");
+  // Une vraie liste clé/valeur pour les lecteurs d'écran ; le décor (logo, commande) est masqué.
+  const fiche = page.locator("#a-propos dl");
+  await expect(fiche).toBeVisible();
+  await expect(fiche.getByRole("term")).toHaveText([
+    "OS",
+    "Parcours",
+    "Objectif",
+    "Stack",
+    "Hébergement",
+  ]);
+  await expect(fiche.getByRole("definition").first()).toHaveText("Debian");
+  // Seule à donner les faits : visible aussi sur téléphone, sans le logo E3 faute de place.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(fiche).toBeVisible();
+  await expect(page.locator(".neofetch pre")).toBeHidden();
 });
 
 test("accueil : la dernière section et le pied de page tiennent sur le même écran", async ({
@@ -329,6 +450,15 @@ test.describe("animations réduites", () => {
     await page.goto("/fr/");
     await page.clock.runFor(10_000);
     await expect(page.locator("main")).toHaveCSS("animation-name", "none");
+  });
+  test("accueil : le bouton de contact saute à la section, adresse inchangée", async ({
+    page,
+  }) => {
+    await page.goto("/fr/");
+    await page.locator("main a[href='#contact']").click();
+    await expect(page.locator("#contact")).toBeFocused();
+    await expect(page.locator("#contact")).toBeInViewport();
+    await expect(page).toHaveURL(/\/fr\/$/);
   });
 });
 

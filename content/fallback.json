@@ -23,8 +23,33 @@
       "title": "listing",
       "source": "github:EZ3ki33l/listing",
       "link": "https://github.com/EZ3ki33l/listing",
-      "site": "https://listing-nu.vercel.app",
-      "text": { "fr": "TODO-CONTENU : description à écrire." }
+      "site": "https://listing.ez3ki33l.ovh/",
+      "text": {
+        "fr": "Gestionnaire d'événements familial : comptes à rebours et listes d'achats par événement (Next.js, PostgreSQL)."
+      }
+    },
+    {
+      "id": "5",
+      "version": 1,
+      "type": "project",
+      "slug": "gestion",
+      "title": "EZ3Gest",
+      "source": "private",
+      "site": "https://gestion.ez3ki33l.ovh/",
+      "text": { "fr": "Logiciel de gestion immobilière." }
+    },
+    {
+      "id": "6",
+      "version": 1,
+      "type": "project",
+      "slug": "bibliothequenestjs",
+      "title": "EZ3Learn",
+      "source": "github:EZ3ki33l/bibliothequeNestJs",
+      "link": "https://github.com/EZ3ki33l/bibliothequeNestJs",
+      "site": "https://bibliotheque.ez3ki33l.ovh/",
+      "text": {
+        "fr": "Application d'apprentissage en fiches et parcours : API NestJS + Prisma + PostgreSQL, front React, comptes better-auth avec e-mail vérifié."
+      }
     },
     {
       "id": "3",

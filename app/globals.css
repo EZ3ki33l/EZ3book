@@ -54,6 +54,52 @@ nav a[aria-current] {
   text-underline-offset: 0.25em;
 }
 
+/* Changement de langue : la langue en cours marquée comme dans le menu, et un glitch au clic (LangSwitch pose data-glitch). */
+.lang-switch [data-on] {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+@keyframes lang-glitch {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-3px) skewX(-12deg);
+    clip-path: inset(0 0 45% 0);
+    text-shadow:
+      3px 0 var(--alert),
+      -3px 0 var(--accent);
+  }
+  40% {
+    transform: translateX(4px);
+    clip-path: inset(40% 0 0 0);
+    text-shadow:
+      -4px 0 var(--alert),
+      4px 0 var(--accent);
+  }
+  60% {
+    transform: translateX(-2px) skewX(18deg);
+    clip-path: inset(20% 0 30% 0);
+    text-shadow:
+      2px 0 var(--alert),
+      -4px 0 var(--accent);
+  }
+  80% {
+    transform: translateX(3px);
+    clip-path: inset(0 0 15% 0);
+    text-shadow:
+      -2px 0 var(--alert),
+      2px 0 var(--accent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lang-switch[data-glitch] {
+    animation: lang-glitch 0.35s steps(1);
+  }
+}
+
 @keyframes intro-out {
   0%,
   70% {
@@ -168,7 +214,7 @@ nav a[aria-current] {
 .logo-wide {
   display: none;
 }
-/* Rapetisse sous 360 px pour laisser « English » sur la même ligne. */
+/* Rapetisse sous 360 px pour laisser « Fr / En » sur la même ligne. */
 .logo-small {
   font-size: min(0.625rem, 2.8vw);
 }

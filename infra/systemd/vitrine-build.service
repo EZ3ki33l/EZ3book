@@ -6,7 +6,7 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-WorkingDirectory=/opt/vitrine
+WorkingDirectory=/srv/docker/ez3book
 ExecStart=/usr/bin/docker compose -f infra/compose.yaml run --rm builder
 # nginx lit les hachages CSP au chargement : on le recharge après chaque bascule réussie.
 ExecStartPost=/usr/bin/docker compose -f infra/compose.yaml exec -T nginx nginx -s reload

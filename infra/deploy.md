@@ -83,7 +83,7 @@ Conseils : un bot dédié en lecture seule, un jeton GitHub limité au public, e
 ## 3. Installer le code et les dossiers
 
 ```sh
-git clone https://github.com/EZ3ki33l/vitrine.git /opt/vitrine
+git clone https://github.com/EZ3ki33l/vitrine.git /srv/docker/ez3book
 install -d -o 1000 -g 1000 -m 0755 /srv/vitrine   # écrit par le builder (uid node), lu par nginx
 ```
 
@@ -92,7 +92,7 @@ install -d -o 1000 -g 1000 -m 0755 /srv/vitrine   # écrit par le builder (uid n
 nginx inclut `/srv/vitrine/csp-map.conf`, écrit par le builder : **construire avant de démarrer nginx**.
 
 ```sh
-cd /opt/vitrine
+cd /srv/docker/ez3book
 docker compose -f infra/compose.yaml --profile build build
 docker compose -f infra/compose.yaml run --rm builder
 docker compose -f infra/compose.yaml up -d nginx contact
@@ -127,7 +127,7 @@ Le service recharge le nginx **du conteneur** après chaque construction réussi
 ## 7. Mises à jour
 
 ```sh
-cd /opt/vitrine && git pull --ff-only
+cd /srv/docker/ez3book && git pull --ff-only
 docker compose -f infra/compose.yaml --profile build build
 docker compose -f infra/compose.yaml run --rm builder
 docker compose -f infra/compose.yaml up -d --force-recreate nginx contact

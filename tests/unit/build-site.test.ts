@@ -12,7 +12,11 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { buildSite, type BuildDeps } from "../../scripts/build-site.ts";
+import {
+  buildSite,
+  formatAddedMessage,
+  type BuildDeps,
+} from "../../scripts/build-site.ts";
 import type { RawMessage } from "../../lib/discord/fetch-channel.ts";
 import { SiteContentSchema, type Repo } from "../../lib/content/types.ts";
 
@@ -223,6 +227,55 @@ describe("buildSite", () => {
     const status = await readJson("status.json");
     expect(status.rejected[0].messageId).toBe("2");
     expect(status.rejected[0].reasons.length).toBeGreaterThan(0);
+  });
+
+  test("alerte : seulement les nouveaux contenus valides, une seule fois", async () => {
+    const alerts: string[][] = [];
+    const run = (...messages: RawMessage[]) =>
+      buildSite(
+        deps({
+          fetchMessages: async () => messages,
+          notifyAdded: async (items) => {
+            alerts.push(items.map((i) => i.id));
+          },
+        }),
+      );
+    const first = message("1", project("a"));
+    const second = message("2", project("b"));
+    await run(first); // première version : rien à comparer
+    expect(alerts).toEqual([]);
+    await run(first, second, message("3", "pas le format"));
+    expect(alerts).toEqual([["2"]]);
+    await run(first, second);
+    expect(alerts).toEqual([["2"]]);
+  });
+
+  test("alerte en échec : la version est publiée quand même", async () => {
+    await buildSite(deps({ fetchMessages: async () => [] }));
+    const result = await buildSite(
+      deps({
+        notifyAdded: async () => {
+          throw new Error("500");
+        },
+      }),
+    );
+    expect(await current()).toBe(await realpath(join(dir, result.released)));
+  });
+
+  test("message d'alerte : titres listés, 2000 caractères au plus, aucune mention", () => {
+    const item = {
+      id: "1",
+      version: 1 as const,
+      type: "activity" as const,
+      title: "@everyone Titre",
+      text: { fr: "Texte" },
+    };
+    const payload = formatAddedMessage([item]);
+    expect(payload.content).toContain("- @everyone Titre (activity)");
+    expect(payload.allowed_mentions).toEqual({ parse: [] });
+    expect(
+      formatAddedMessage(Array(200).fill(item)).content.length,
+    ).toBeLessThanOrEqual(2000);
   });
 
   test("le jeton Discord n'apparaît dans aucun fichier écrit", async () => {

@@ -22,9 +22,15 @@ import {
   loadDiscordContent,
   type Rejected,
 } from "../lib/discord/load-content.ts";
-import { SiteContentSchema, type Repo } from "../lib/content/types.ts";
+import {
+  SiteContentSchema,
+  type Repo,
+  type SiteContent,
+} from "../lib/content/types.ts";
 import { fetchPublicRepos, withDetails } from "../lib/github/fetch-repos.ts";
+import type { ContentItem } from "../lib/schemas/content.ts";
 import { parseBuildEnv } from "../lib/schemas/env.ts";
+import { createWebhookPoster } from "../services/contact/server.ts";
 import { writeNginxCspMap } from "./csp-hashes.ts";
 
 export type BuildDeps = {
@@ -32,8 +38,10 @@ export type BuildDeps = {
   fetchRepos(): Promise<Repo[]>;
   ownerId: string;
   runNextBuild(contentFile: string, outDir: string): Promise<void>;
+  // Reçoit les contenus absents de la version précédente, une fois le site publié.
+  notifyAdded?(items: ContentItem[]): Promise<void>;
   releasesDir: string;
-  // Dernier contenu publié, source des dépôts quand GitHub échoue. Défaut : <releasesDir>/content.json.
+  // Dernier contenu publié : dépôts quand GitHub échoue, et repérage des nouveaux contenus. Défaut : <releasesDir>/content.json.
   previousContentFile?: string;
   now(): Date;
   keep?: number;
@@ -54,19 +62,30 @@ async function writeAtomic(path: string, data: string) {
   await rename(tmp, path);
 }
 
-// Dépôts du dernier contenu publié, sinon de fallback.json.
-async function staleRepos(previous: string): Promise<Repo[]> {
-  for (const file of [previous, FALLBACK]) {
-    try {
-      const parsed = SiteContentSchema.safeParse(
-        JSON.parse(await readFile(file, "utf-8")),
-      );
-      if (parsed.success) return parsed.data.repos;
-    } catch {
-      // Absent ou illisible : on essaie la source suivante.
-    }
+// `undefined` si le fichier est absent, illisible ou invalide.
+async function readContent(
+  file: string | URL,
+): Promise<SiteContent | undefined> {
+  try {
+    return SiteContentSchema.safeParse(
+      JSON.parse(await readFile(file, "utf-8")),
+    ).data;
+  } catch {
+    return undefined;
   }
-  return [];
+}
+
+export function formatAddedMessage(items: ContentItem[]) {
+  const lines = items.map((item) => `- ${item.title} (${item.type})`);
+  return {
+    // 2000 caractères au plus par message Discord.
+    content:
+      `✅ Contenu valide, pris en charge sur le site :\n${lines.join("\n")}`.slice(
+        0,
+        2000,
+      ),
+    allowed_mentions: { parse: [] },
+  };
 }
 
 export async function buildSite(deps: BuildDeps): Promise<BuildResult> {
@@ -76,15 +95,17 @@ export async function buildSite(deps: BuildDeps): Promise<BuildResult> {
   const messages = await deps.fetchMessages();
   const { items, rejected } = loadDiscordContent(messages, deps.ownerId);
 
+  const previous = await readContent(
+    deps.previousContentFile ?? join(releasesDir, "content.json"),
+  );
+
   // (2) GitHub en échec : on garde les dépôts connus et on le signale.
   let repos: Repo[];
   let reposStale = false;
   try {
     repos = await deps.fetchRepos();
   } catch {
-    repos = await staleRepos(
-      deps.previousContentFile ?? join(releasesDir, "content.json"),
-    );
+    repos = (previous ?? (await readContent(FALLBACK)))?.repos ?? [];
     reposStale = true;
   }
 
@@ -158,6 +179,19 @@ export async function buildSite(deps: BuildDeps): Promise<BuildResult> {
       2,
     ),
   );
+
+  // (8) Alerte après publication : une construction en échec ne la répète pas toutes les 15 minutes.
+  // Sans version précédente, tout paraîtrait nouveau : pas d'alerte.
+  const known = new Set(previous?.items.map((item) => item.id));
+  const added = previous ? items.filter((item) => !known.has(item.id)) : [];
+  if (deps.notifyAdded && added.length > 0) {
+    try {
+      await deps.notifyAdded(added);
+    } catch {
+      // Sans le détail de l'erreur : l'URL du webhook est un secret.
+      console.warn("Alerte Discord non envoyée");
+    }
+  }
   return { released: name, rejected, reposStale };
 }
 
@@ -184,6 +218,9 @@ async function runNextBuild(contentFile: string, outDir: string) {
 
 if (import.meta.main) {
   const env = parseBuildEnv(process.env);
+  const postAlert =
+    env.DISCORD_ALERT_WEBHOOK_URL &&
+    createWebhookPoster(env.DISCORD_ALERT_WEBHOOK_URL);
   const result = await buildSite({
     fetchMessages: () =>
       fetchChannelMessages({
@@ -199,6 +236,12 @@ if (import.meta.main) {
         { token: env.GITHUB_TOKEN },
       ),
     ownerId: env.DISCORD_OWNER_ID,
+    notifyAdded: postAlert
+      ? async (items) => {
+          const { status } = await postAlert(formatAddedMessage(items));
+          if (status >= 300) throw new Error(`HTTP ${status}`);
+        }
+      : undefined,
     runNextBuild,
     releasesDir: resolve(process.env.RELEASES_DIR ?? "releases"),
     now: () => new Date(),

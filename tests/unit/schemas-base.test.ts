@@ -86,6 +86,14 @@ describe("parseBuildEnv", () => {
     expect(() => parseBuildEnv(incomplet)).toThrow(/DISCORD_CHANNEL_ID/);
     expect(() => parseBuildEnv(incomplet)).not.toThrow(/jeton-canari-123/);
   });
+  test("webhook d'alerte facultatif, refusé hors de Discord sans l'écho dans l'erreur", () => {
+    const withAlert = (url: string) =>
+      parseBuildEnv({ ...valid, DISCORD_ALERT_WEBHOOK_URL: url });
+    expect(withAlert("").DISCORD_ALERT_WEBHOOK_URL).toBeUndefined();
+    const refused = () => withAlert("https://evil.io/api/webhooks/1/secret");
+    expect(refused).toThrow(/DISCORD_ALERT_WEBHOOK_URL/);
+    expect(refused).not.toThrow(/secret/);
+  });
   test("une variable vide vaut une variable absente", () => {
     expect(() => parseBuildEnv({ ...valid, DISCORD_OWNER_ID: "" })).toThrow(
       /DISCORD_OWNER_ID/,

@@ -4,6 +4,11 @@ import "../globals.css";
 export default function RootRedirectLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="fr">
+      <head>
+        {/* Synchrone voulu : il doit s'exécuter avant le premier affichage. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="/lang-redirect.js" />
+      </head>
       <body>{children}</body>
     </html>
   );

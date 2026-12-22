@@ -14,7 +14,7 @@ conteneur builder (éphémère, toutes les 15 min) ──> Discord, GitHub ; éc
 - **nginx de l'hôte** : seul point d'entrée public. Il termine TLS pour `ez3ki33l.ovh` et `www`, et transmet tout au conteneur. Configuration : [`nginx/outer/ez3ki33l.ovh.http.conf`](nginx/outer/ez3ki33l.ovh.http.conf) (port 80, avant le certificat) puis [`nginx/outer/ez3ki33l.ovh.https.conf`](nginx/outer/ez3ki33l.ovh.https.conf) (TLS, après).
 - **nginx du site** (conteneur) : HTTP seul, publié sur `127.0.0.1:8081`. Il pose **tous** les en-têtes de sécurité (CSP, HSTS, etc.) ; l'hôte ne doit pas en ajouter pour ce site, sinon ils seraient en double.
 - `contact` : utilisateur non root, lecture seule, ne porte que l'URL du webhook.
-- `builder` : seul porteur des jetons Discord et GitHub, lancé par `vitrine-build.timer`.
+- `builder` : seul porteur des jetons Discord et GitHub (et du webhook d'alerte), lancé par `vitrine-build.timer`.
 - L'adresse du visiteur arrive jusqu'au service par `X-Real-IP` (écrasé par l'hôte, lu par le conteneur) : la limite de débit s'applique donc par visiteur.
 
 ## 1. Préparer l'hôte
@@ -66,8 +66,9 @@ install -m 0600 /dev/null /etc/vitrine/contact.env
 DISCORD_BOT_TOKEN=...      # bot en lecture seule
 DISCORD_CHANNEL_ID=...
 DISCORD_OWNER_ID=...       # seul auteur accepté
+DISCORD_ALERT_WEBHOOK_URL=https://discord.com/api/webhooks/...   # facultatif : alerte « contenu pris en charge »
 GITHUB_LOGIN=EZ3ki33l
-GITHUB_TOKEN=...           # facultatif, lecture du public uniquement
+GITHUB_TOKEN=...           # conseillé, lecture du public uniquement : sans lui, GitHub limite à 60 requêtes par heure
 SITE_ORIGIN=https://ez3ki33l.ovh
 ```
 
@@ -78,12 +79,14 @@ DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
 ALLOWED_ORIGIN=https://ez3ki33l.ovh
 ```
 
+L'alerte part après la publication, une fois par nouveau contenu valide. Créer son webhook dans un salon **différent** de celui du contenu : le builder n'y lit que les 200 derniers messages, alertes comprises.
+
 Conseils : un bot dédié en lecture seule, un jeton GitHub limité au public, et pour le webhook un salon **différent** de celui des alertes de sécurité du serveur.
 
 ## 3. Installer le code et les dossiers
 
 ```sh
-git clone https://github.com/EZ3ki33l/vitrine.git /opt/vitrine
+git clone https://github.com/EZ3ki33l/EZ3book.git /srv/docker/ez3book
 install -d -o 1000 -g 1000 -m 0755 /srv/vitrine   # écrit par le builder (uid node), lu par nginx
 ```
 
@@ -92,7 +95,7 @@ install -d -o 1000 -g 1000 -m 0755 /srv/vitrine   # écrit par le builder (uid n
 nginx inclut `/srv/vitrine/csp-map.conf`, écrit par le builder : **construire avant de démarrer nginx**.
 
 ```sh
-cd /opt/vitrine
+cd /srv/docker/ez3book
 docker compose -f infra/compose.yaml --profile build build
 docker compose -f infra/compose.yaml run --rm builder
 docker compose -f infra/compose.yaml up -d nginx contact
@@ -127,7 +130,7 @@ Le service recharge le nginx **du conteneur** après chaque construction réussi
 ## 7. Mises à jour
 
 ```sh
-cd /opt/vitrine && git pull --ff-only
+cd /srv/docker/ez3book && git pull --ff-only
 docker compose -f infra/compose.yaml --profile build build
 docker compose -f infra/compose.yaml run --rm builder
 docker compose -f infra/compose.yaml up -d --force-recreate nginx contact

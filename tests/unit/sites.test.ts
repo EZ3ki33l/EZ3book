@@ -23,7 +23,7 @@ const item = {
   title: "Listing",
   source: "github:EZ3ki33l/listing",
   text: { fr: "Fiche Discord" },
-  site: "https://listing-nu.vercel.app/",
+  site: "https://listing.ez3ki33l.ovh/",
 } as ContentItem;
 
 test("un dépôt avec une page d'accueil devient un site, avec sa description en français", () => {
@@ -51,7 +51,11 @@ test("un dépôt avec une page d'accueil devient un site, avec sa description en
 test("une adresse déjà décrite sur Discord n'est pas reprise depuis GitHub, au slash final près", () => {
   const sites = toSites(
     [item],
-    [repo("listing", "https://listing-nu.vercel.app")],
+    [repo("listing", "https://listing.ez3ki33l.ovh")],
   );
   expect(sites.map((s) => s.text)).toEqual([{ fr: "Fiche Discord" }]);
+});
+
+test("ce site ne se liste pas lui-même, au slash final près", () => {
+  expect(toSites([], [repo("EZ3book", "https://ez3ki33l.ovh/")])).toEqual([]);
 });

@@ -293,6 +293,27 @@ describe("withDetails", () => {
     warn.mockRestore();
   });
 
+  test("licence « Other » : identifiant SPDX lu dans le fichier, sinon « Other » gardé", async () => {
+    const [other] = filterPublicRepos([
+      repo("ok", { license: { key: "other", name: "Other" } }),
+    ]);
+    const licenseOf = async (text: string) => {
+      const { fetchImpl } = byUrl({
+        "/languages": json({}),
+        "/commits": json([]),
+        "/license": json({ content: Buffer.from(text).toString("base64") }),
+      });
+      return (await withDetails([other], { fetchImpl }))[0].license;
+    };
+    expect(
+      await licenseOf(
+        "Résumé\r\nSPDX-License-Identifier: PolyForm-Noncommercial-1.0.0\r\n\r\nfin",
+      ),
+    ).toBe("PolyForm-Noncommercial-1.0.0");
+    expect(await licenseOf("Tous droits réservés.")).toBe("Other");
+    expect(await licenseOf("SPDX-License-Identifier: <b>x</b>")).toBe("Other");
+  });
+
   test("commit hors github.com ou sha non hexadécimal : détail écarté, dépôt gardé", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     for (const bad of [

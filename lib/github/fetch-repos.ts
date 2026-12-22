@@ -76,11 +76,13 @@ const CommitsSchema = z.array(
     }),
   }),
 );
+const LicenseSchema = z.object({ content: z.string() });
+const SPDX_LINE = /^SPDX-License-Identifier:[ \t]*([A-Za-z0-9.+-]{1,100})\s*$/m;
 const MAX_LANGUAGES = 30;
 const COMMITS = 5;
 
 // Ajoute à chaque dépôt la répartition de ses langages et ses derniers commits (deux appels par
-// dépôt). Un appel en échec ne fait pas échouer la construction : le dépôt reste listé, sans ce détail.
+// dépôt, un de plus quand GitHub ne reconnaît pas la licence). Un appel en échec ne fait pas échouer la construction : le dépôt reste listé, sans ce détail.
 // shortcut: appels tous en parallèle, à étaler si la liste dépasse quelques dizaines de dépôts.
 export async function withDetails(
   repos: Repo[],
@@ -114,7 +116,7 @@ export async function withDetails(
         .split("/")
         .map(encodeURIComponent)
         .join("/")}`;
-      const [languages, commits] = await Promise.all([
+      const [languages, commits, license] = await Promise.all([
         get(
           `${base}/languages`,
           (body) =>
@@ -138,9 +140,27 @@ export async function withDetails(
               })),
           [],
         ),
+        // « Other » : licence inconnue de GitHub (PolyForm, par exemple), son nom est dans le fichier.
+        repo.license === "Other"
+          ? get(
+              `${base}/license`,
+              (body) => {
+                // GitHub coupe le base64 en lignes.
+                const { content } = LicenseSchema.parse(body);
+                const text = Buffer.from(content, "base64").toString("utf-8");
+                return SPDX_LINE.exec(text)?.[1] ?? repo.license;
+              },
+              repo.license,
+            )
+          : repo.license,
       ]);
       // Second contrôle (sha, longueurs, domaine) : un détail invalide est écarté, pas le dépôt.
-      const checked = RepoSchema.safeParse({ ...repo, languages, commits });
+      const checked = RepoSchema.safeParse({
+        ...repo,
+        languages,
+        commits,
+        license,
+      });
       if (checked.success) return checked.data;
       failed++;
       return repo;

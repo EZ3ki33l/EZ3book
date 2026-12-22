@@ -3,20 +3,23 @@ import { httpsUrlSchema } from "./url.ts";
 
 const nonEmpty = z.string().min(1);
 
+const discordWebhook = httpsUrlSchema(["discord.com"]).refine(
+  (value) => new URL(value).pathname.startsWith("/api/webhooks/"),
+  { error: "Chemin de webhook attendu" },
+);
+
 const BuildEnvSchema = z.object({
   DISCORD_BOT_TOKEN: nonEmpty,
   DISCORD_CHANNEL_ID: nonEmpty,
   DISCORD_OWNER_ID: nonEmpty,
+  DISCORD_ALERT_WEBHOOK_URL: discordWebhook.optional(),
   GITHUB_LOGIN: nonEmpty,
   GITHUB_TOKEN: nonEmpty.optional(),
   SITE_ORIGIN: httpsUrlSchema("any"),
 });
 
 const ContactEnvSchema = z.object({
-  DISCORD_WEBHOOK_URL: httpsUrlSchema(["discord.com"]).refine(
-    (value) => new URL(value).pathname.startsWith("/api/webhooks/"),
-    { error: "Chemin de webhook attendu" },
-  ),
+  DISCORD_WEBHOOK_URL: discordWebhook,
   ALLOWED_ORIGIN: httpsUrlSchema("any"),
   PORT: z.coerce.number().int().min(1).max(65535),
 });

@@ -7,7 +7,7 @@ export const ALLOWED_VERIFICATION_HOSTS = [
 
 // Dépôts GitHub mis en avant en tête de la rubrique Projets, dans cet ordre, au format "proprietaire/depot".
 export const FEATURED_REPOS: string[] = [
-  "EZ3ki33l/vitrine",
-  "EZ3ki33l/bibliothequeNestJs",
-  "EZ3ki33l/SuCoCo",
+  "EZ3ki33l/EZ3book",
+  "EZ3ki33l/EZ3Learn",
+  "EZ3ki33l/SudoCoCo",
 ];

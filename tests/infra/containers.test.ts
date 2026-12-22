@@ -254,7 +254,7 @@ describe("systemd", () => {
         .filter(
           (l) =>
             l.includes("vitrine-build") &&
-            !/WorkingDirectory|\/opt\/vitrine/.test(l),
+            !/WorkingDirectory|\/srv\/docker\/ez3book/.test(l),
         );
       expect(problems).toEqual([]);
     },

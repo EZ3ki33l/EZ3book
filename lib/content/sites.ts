@@ -1,5 +1,6 @@
 import type { LocalizedText } from "../i18n/pick.ts";
 import type { ContentItem } from "../schemas/content.ts";
+import { SITE_ORIGIN } from "../site.ts";
 import type { Repo } from "./types.ts";
 
 // `slug` : nom de la capture (public/shots/<slug>.png), toujours [a-z0-9-].
@@ -15,12 +16,15 @@ const sameUrl = (url: string) => url.replace(/\/+$/, "");
 
 // Sites publiés : les projets Discord qui ont une adresse, puis les dépôts GitHub qui ont une page
 // d'accueil (description en français, seule langue de GitHub). Une adresse déjà décrite sur Discord
-// n'est pas reprise depuis GitHub.
+// n'est pas reprise depuis GitHub, ni celle de ce site.
 export function toSites(items: ContentItem[], repos: Repo[]): Site[] {
   const fromItems = items.flatMap((i) =>
     i.type === "project" && i.site ? [{ ...i, site: i.site }] : [],
   );
-  const known = new Set(fromItems.map((s) => sameUrl(s.site)));
+  const known = new Set([
+    sameUrl(SITE_ORIGIN),
+    ...fromItems.map((s) => sameUrl(s.site)),
+  ]);
   const fromRepos = repos.flatMap((r) =>
     r.homepage && !known.has(sameUrl(r.homepage))
       ? [

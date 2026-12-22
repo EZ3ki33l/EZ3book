@@ -197,6 +197,7 @@ export const en: Dictionary = {
     repoLanguages: "Languages",
     repoCommits: "Latest commits",
     repoLicense: "License",
+    repoLicenseOther: "See the LICENSE file",
     repoCreated: "Created",
     repoForks: "Forks",
     repoIssues: "Open issues",

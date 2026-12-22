@@ -68,7 +68,7 @@ DISCORD_CHANNEL_ID=...
 DISCORD_OWNER_ID=...       # seul auteur accepté
 DISCORD_ALERT_WEBHOOK_URL=https://discord.com/api/webhooks/...   # facultatif : alerte « contenu pris en charge »
 GITHUB_LOGIN=EZ3ki33l
-GITHUB_TOKEN=...           # facultatif, lecture du public uniquement
+GITHUB_TOKEN=...           # conseillé, lecture du public uniquement : sans lui, GitHub limite à 60 requêtes par heure
 SITE_ORIGIN=https://ez3ki33l.ovh
 ```
 

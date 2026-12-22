@@ -172,7 +172,7 @@ export function RepoBrowser({
             </ul>
           )}
 
-          <dl className="mt-6 grid grid-cols-2 gap-x-8 gap-y-4 border-y border-foreground/20 py-4 sm:grid-cols-3 lg:grid-cols-6">
+          <dl className="mt-6 grid grid-cols-2 gap-x-8 gap-y-4 border-y border-foreground/20 py-4 sm:grid-cols-3 xl:grid-cols-6">
             {(
               [
                 // Sans répartition (GitHub n'a pas répondu), le langage principal seul.
@@ -184,7 +184,13 @@ export function RepoBrowser({
                   selected.createdAt && formatDay(selected.createdAt, locale),
                 ],
                 [t.lastPush, formatDay(selected.pushedAt, locale)],
-                [t.repoLicense, selected.license],
+                [
+                  t.repoLicense,
+                  // Nom donné par GitHub à une licence qu'il ne reconnaît pas.
+                  selected.license === "Other"
+                    ? t.repoLicenseOther
+                    : selected.license,
+                ],
                 [t.stars, selected.stars],
                 [t.repoForks, selected.forks],
                 [t.repoIssues, selected.openIssues],
@@ -192,7 +198,7 @@ export function RepoBrowser({
             ).map(([label, value]) => (
               <div key={label}>
                 <dt className="text-sm text-foreground/70">{label}</dt>
-                <dd className="mt-1 font-bold">{value ?? "-"}</dd>
+                <dd className="mt-1 font-bold break-words">{value ?? "-"}</dd>
               </div>
             ))}
           </dl>

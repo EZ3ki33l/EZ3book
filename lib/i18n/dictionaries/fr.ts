@@ -198,6 +198,7 @@ export const fr = {
     repoLanguages: "Langages",
     repoCommits: "Derniers commits",
     repoLicense: "Licence",
+    repoLicenseOther: "Voir le fichier LICENSE",
     repoCreated: "Créé le",
     repoForks: "Forks",
     repoIssues: "Tickets ouverts",

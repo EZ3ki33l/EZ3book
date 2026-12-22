@@ -10,9 +10,10 @@
       "title": "todo-list",
       "source": "github:EZ3ki33l/todo-list",
       "link": "https://github.com/EZ3ki33l/todo-list",
+      "site": "https://todolist.ez3ki33l.ovh/",
       "text": {
-        "fr": "TODO-CONTENU : todo-list web et mobile.",
-        "en": "TODO-CONTENU: web and mobile todo list."
+        "fr": "Todo-list web et mobile.",
+        "en": "Web and mobile todo list."
       }
     },
     {

@@ -55,3 +55,7 @@ test("une adresse déjà décrite sur Discord n'est pas reprise depuis GitHub, a
   );
   expect(sites.map((s) => s.text)).toEqual([{ fr: "Fiche Discord" }]);
 });
+
+test("ce site ne se liste pas lui-même, au slash final près", () => {
+  expect(toSites([], [repo("EZ3book", "https://ez3ki33l.ovh/")])).toEqual([]);
+});

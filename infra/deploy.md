@@ -86,7 +86,7 @@ Conseils : un bot dédié en lecture seule, un jeton GitHub limité au public, e
 ## 3. Installer le code et les dossiers
 
 ```sh
-git clone https://github.com/EZ3ki33l/vitrine.git /srv/docker/ez3book
+git clone https://github.com/EZ3ki33l/EZ3book.git /srv/docker/ez3book
 install -d -o 1000 -g 1000 -m 0755 /srv/vitrine   # écrit par le builder (uid node), lu par nginx
 ```
 

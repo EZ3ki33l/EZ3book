@@ -127,21 +127,21 @@ export const en: Dictionary = {
         command: "systemctl list-timers vitrine-build",
         text: "I run the Debian server that hosts this site. A systemd timer rebuilds it every 15 minutes from GitHub and Discord.",
         link: "See the systemd unit",
-        href: "https://github.com/EZ3ki33l/vitrine/tree/HEAD/infra/systemd",
+        href: "https://github.com/EZ3ki33l/EZ3book/tree/HEAD/infra/systemd",
       },
       {
         name: "Docker",
         command: "docker compose ps",
         text: "Nginx and the contact service run in read-only containers: Linux capabilities dropped, memory and processes limited, images pinned by digest.",
         link: "See compose.yaml",
-        href: "https://github.com/EZ3ki33l/vitrine/blob/HEAD/infra/compose.yaml",
+        href: "https://github.com/EZ3ki33l/EZ3book/blob/HEAD/infra/compose.yaml",
       },
       {
         name: "Nginx",
         command: "nginx -T | grep limit_req",
         text: "Nginx serves the site and guards the form: 5 submissions per minute per address, 8 KB at most. Beyond that, it answers 429 or 413.",
         link: "See the configuration",
-        href: "https://github.com/EZ3ki33l/vitrine/blob/HEAD/infra/nginx/vitrine.conf",
+        href: "https://github.com/EZ3ki33l/EZ3book/blob/HEAD/infra/nginx/vitrine.conf",
       },
       {
         name: "HTTPS",
@@ -155,7 +155,7 @@ export const en: Dictionary = {
         command: "docker network ls",
         text: "Three separate Docker networks: the contact service sits on an internal network with no open port. Only nginx can reach it.",
         link: "See compose.yaml",
-        href: "https://github.com/EZ3ki33l/vitrine/blob/HEAD/infra/compose.yaml",
+        href: "https://github.com/EZ3ki33l/EZ3book/blob/HEAD/infra/compose.yaml",
       },
       {
         name: "Security",
@@ -176,7 +176,7 @@ export const en: Dictionary = {
         command: "tsc --noEmit",
         text: "This site, built with Next.js, and the NestJS API of bibliothequeNestJs, with email verification and password reset.",
         link: "See this site's code",
-        href: "https://github.com/EZ3ki33l/vitrine",
+        href: "https://github.com/EZ3ki33l/EZ3book",
       },
       {
         name: "Git",

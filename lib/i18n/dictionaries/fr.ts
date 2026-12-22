@@ -128,21 +128,21 @@ export const fr = {
         command: "systemctl list-timers vitrine-build",
         text: "J'administre le serveur Debian qui héberge ce site. Un timer systemd le reconstruit toutes les 15 minutes à partir de GitHub et de Discord.",
         link: "Voir l'unité systemd",
-        href: "https://github.com/EZ3ki33l/vitrine/tree/HEAD/infra/systemd",
+        href: "https://github.com/EZ3ki33l/EZ3book/tree/HEAD/infra/systemd",
       },
       {
         name: "Docker",
         command: "docker compose ps",
         text: "Nginx et le service de contact tournent dans des conteneurs en lecture seule : capacités Linux retirées, mémoire et processus limités, images épinglées par empreinte.",
         link: "Voir compose.yaml",
-        href: "https://github.com/EZ3ki33l/vitrine/blob/HEAD/infra/compose.yaml",
+        href: "https://github.com/EZ3ki33l/EZ3book/blob/HEAD/infra/compose.yaml",
       },
       {
         name: "Nginx",
         command: "nginx -T | grep limit_req",
         text: "Nginx sert le site et protège le formulaire : 5 envois par minute et par adresse, 8 Ko au plus. Au-delà, il répond 429 ou 413.",
         link: "Voir la configuration",
-        href: "https://github.com/EZ3ki33l/vitrine/blob/HEAD/infra/nginx/vitrine.conf",
+        href: "https://github.com/EZ3ki33l/EZ3book/blob/HEAD/infra/nginx/vitrine.conf",
       },
       {
         name: "HTTPS",
@@ -156,7 +156,7 @@ export const fr = {
         command: "docker network ls",
         text: "Trois réseaux Docker séparés : le service de contact est sur un réseau interne, sans port ouvert. Seul nginx peut le joindre.",
         link: "Voir compose.yaml",
-        href: "https://github.com/EZ3ki33l/vitrine/blob/HEAD/infra/compose.yaml",
+        href: "https://github.com/EZ3ki33l/EZ3book/blob/HEAD/infra/compose.yaml",
       },
       {
         name: "Sécurité",
@@ -177,7 +177,7 @@ export const fr = {
         command: "tsc --noEmit",
         text: "Ce site, en Next.js, et l'API NestJS de bibliothequeNestJs, avec vérification de l'e-mail et réinitialisation du mot de passe.",
         link: "Voir le code de ce site",
-        href: "https://github.com/EZ3ki33l/vitrine",
+        href: "https://github.com/EZ3ki33l/EZ3book",
       },
       {
         name: "Git",

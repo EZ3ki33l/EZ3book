@@ -168,14 +168,14 @@ export const fr = {
       {
         name: "PostgreSQL",
         command: "npx prisma migrate status",
-        text: "La base de bibliothequeNestJs : schéma et migrations Prisma, comptes et sessions gérés par better-auth.",
+        text: "La base d'EZ3Learn : schéma et migrations Prisma, comptes et sessions gérés par better-auth.",
         link: "Voir le dépôt",
-        href: "https://github.com/EZ3ki33l/bibliothequeNestJs",
+        href: "https://github.com/EZ3ki33l/EZ3Learn",
       },
       {
         name: "TypeScript",
         command: "tsc --noEmit",
-        text: "Ce site, en Next.js, et l'API NestJS de bibliothequeNestJs, avec vérification de l'e-mail et réinitialisation du mot de passe.",
+        text: "Ce site, en Next.js, et l'API NestJS d'EZ3Learn, avec vérification de l'e-mail et réinitialisation du mot de passe.",
         link: "Voir le code de ce site",
         href: "https://github.com/EZ3ki33l/EZ3book",
       },

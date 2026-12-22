@@ -43,10 +43,10 @@
       "id": "6",
       "version": 1,
       "type": "project",
-      "slug": "bibliothequenestjs",
+      "slug": "ez3learn",
       "title": "EZ3Learn",
-      "source": "github:EZ3ki33l/bibliothequeNestJs",
-      "link": "https://github.com/EZ3ki33l/bibliothequeNestJs",
+      "source": "github:EZ3ki33l/EZ3Learn",
+      "link": "https://github.com/EZ3ki33l/EZ3Learn",
       "site": "https://bibliotheque.ez3ki33l.ovh/",
       "text": {
         "fr": "Application d'apprentissage en fiches et parcours : API NestJS + Prisma + PostgreSQL, front React, comptes better-auth avec e-mail vérifié."

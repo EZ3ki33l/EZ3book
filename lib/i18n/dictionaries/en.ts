@@ -167,14 +167,14 @@ export const en: Dictionary = {
       {
         name: "PostgreSQL",
         command: "npx prisma migrate status",
-        text: "The database behind bibliothequeNestJs: Prisma schema and migrations, accounts and sessions handled by better-auth.",
+        text: "The database behind EZ3Learn: Prisma schema and migrations, accounts and sessions handled by better-auth.",
         link: "See the repository",
-        href: "https://github.com/EZ3ki33l/bibliothequeNestJs",
+        href: "https://github.com/EZ3ki33l/EZ3Learn",
       },
       {
         name: "TypeScript",
         command: "tsc --noEmit",
-        text: "This site, built with Next.js, and the NestJS API of bibliothequeNestJs, with email verification and password reset.",
+        text: "This site, built with Next.js, and the NestJS API of EZ3Learn, with email verification and password reset.",
         link: "See this site's code",
         href: "https://github.com/EZ3ki33l/EZ3book",
       },

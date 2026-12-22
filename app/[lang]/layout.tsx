@@ -7,8 +7,9 @@ import { hasLocale, LOCALES } from "../../lib/i18n/locales";
 import { Intro } from "@/components/Intro";
 import { AsciiBlock } from "@/components/AsciiBlock";
 import { SiteNav } from "@/components/SiteNav";
-import { readAscii } from "@/lib/ascii";
+import { readAscii, readAsciiFile } from "@/lib/ascii";
 import { LangSwitch } from "@/components/LangSwitch";
+import { SiteHeader } from "@/components/SiteHeader";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -66,16 +67,40 @@ export default async function RootLayout({
         >
           {t.skipLink}
         </a>
-        <header className="page-width flex flex-wrap items-center justify-between gap-4 py-4">
-          <AsciiBlock {...readAscii("ez3ki33l")} label="EZ3KI33L" />
+        <SiteHeader>
+          {/* Grande bannière en haut de page, petite sur téléphone et dans l'en-tête réduit (styles : .logo-small). */}
+          <div>
+            <span className="sr-only">EZ3ki33l</span>
+            <pre
+              aria-hidden="true"
+              className="logo-wide max-w-full overflow-hidden leading-tight whitespace-pre text-accent"
+            >
+              {readAscii("ez3ki33l").wide}
+            </pre>
+            <pre
+              aria-hidden="true"
+              className="logo-small max-w-full overflow-hidden leading-tight whitespace-pre text-accent"
+            >
+              {readAsciiFile("ez3ki33l", "small").trimEnd()}
+            </pre>
+          </div>
           <SiteNav locale={lang} />
           <LangSwitch locale={lang} />
-        </header>
-        <main id="contenu" className="flex-1">
+        </SiteHeader>
+        <main id="contenu" className="flex-1 pt-(--head)">
           {children}
         </main>
-        <footer className="page-width border-t border-foreground/20 py-6">
-          {t.footer.rights}
+        <footer>
+          {/* text-sm et filet à l'intérieur de page-width : sur lui, l'un rétrécirait sa largeur max (en ch),
+              l'autre couvrirait la marge et dépasserait du contenu. */}
+          <div className="page-width">
+            <div className="flex h-(--foot) items-center justify-between gap-4 border-t border-foreground/20 text-sm">
+              <span>{t.footer.rights}</span>
+              <a href={`/${lang}/confidentialite/`} className="underline">
+                {t.pages.privacy}
+              </a>
+            </div>
+          </div>
         </footer>
       </body>
     </html>

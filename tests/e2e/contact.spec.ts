@@ -18,19 +18,30 @@ const received = async (
 const fill = async (page: import("@playwright/test").Page, name = "Alice") => {
   await page.getByLabel("Nom").fill(name);
   await page.getByLabel("Email").fill("alice@exemple.fr");
-  await page.getByLabel("Message", { exact: true }).fill(MESSAGE);
+  await page
+    .getByRole("textbox", { name: "Message", exact: true })
+    .fill(MESSAGE);
 };
 
 test("avec JavaScript : envoi par fetch, statut accessible, une charge reçue", async ({
   page,
   request,
 }) => {
-  await page.goto("/fr/contact/");
+  await page.goto("/fr/");
   await fill(page);
+  // Le compteur suit la saisie ; le lecteur d'écran l'entend comme description du champ.
+  await expect(
+    page.getByRole("textbox", { name: "Message", exact: true }),
+  ).toHaveAccessibleDescription(`${MESSAGE.length} caractères sur 1 500`);
   await page.getByRole("button", { name: "Envoyer" }).click();
   await expect(page.getByRole("status")).toHaveText(/Message envoyé/);
+  // Journal : les trois étapes réussies, puis le compteur revient à zéro avec le formulaire vidé.
+  await expect(page.locator(".log-line")).toHaveText([/ok$/, /ok$/, /ok$/]);
+  await expect(
+    page.getByRole("textbox", { name: "Message", exact: true }),
+  ).toHaveAccessibleDescription("0 caractères sur 1 500");
   // Pas de navigation : on reste sur la page du formulaire, vidé.
-  await expect(page).toHaveURL(/\/fr\/contact\/$/);
+  await expect(page).toHaveURL(/\/fr\/$/);
   await expect(page.getByLabel("Nom")).toHaveValue("");
   const payloads = await received(request);
   expect(payloads).toHaveLength(1);
@@ -45,10 +56,12 @@ test.describe("sans JavaScript", () => {
     page,
     request,
   }) => {
-    await page.goto("/en/contact/");
+    await page.goto("/en/");
     await page.getByLabel("Name").fill("Alice");
     await page.getByLabel("Email").fill("alice@exemple.fr");
-    await page.getByLabel("Message", { exact: true }).fill(MESSAGE);
+    await page
+      .getByRole("textbox", { name: "Message", exact: true })
+      .fill(MESSAGE);
     await page.getByRole("button", { name: "Send" }).click();
     await expect(page.locator("main")).toContainText("Message sent");
     await expect(page.locator("main")).toContainText("Message envoyé");
@@ -59,7 +72,7 @@ test.describe("sans JavaScript", () => {
     page,
     request,
   }) => {
-    await page.goto("/fr/contact/");
+    await page.goto("/fr/");
     await fill(page, "<script>alert(1)</script>");
     await page.getByRole("button", { name: "Envoyer" }).click();
     await expect(page.locator("main")).toContainText("Message envoyé");
@@ -76,7 +89,7 @@ test("champ piège rempli : confirmation affichée, rien reçu", async ({
   page,
   request,
 }) => {
-  await page.goto("/fr/contact/");
+  await page.goto("/fr/");
   await fill(page);
   await page.locator('[name="website"]').evaluate((el: HTMLInputElement) => {
     el.value = "http://spam.example";
@@ -90,7 +103,7 @@ test("quatre envois rapides depuis une IP : le dernier est refusé avec un messa
   page,
   request,
 }) => {
-  await page.goto("/fr/contact/");
+  await page.goto("/fr/");
   for (let i = 0; i < 3; i++) {
     await fill(page);
     await page.getByRole("button", { name: "Envoyer" }).click();
@@ -106,7 +119,7 @@ test("champs invalides : message d'erreur, rien reçu", async ({
   page,
   request,
 }) => {
-  await page.goto("/fr/contact/");
+  await page.goto("/fr/");
   await fill(page);
   // Contourne la validation du navigateur : le serveur doit refuser seul.
   await page.getByLabel("Email").evaluate((el: HTMLInputElement) => {
@@ -114,6 +127,8 @@ test("champs invalides : message d'erreur, rien reçu", async ({
     el.value = "pas-un-email";
   });
   await page.getByRole("button", { name: "Envoyer" }).click();
-  await expect(page.getByRole("status")).toHaveText(/n'a pas pu être envoyé/);
+  await expect(page.getByRole("status")).toHaveText(/n'est pas parti/);
+  // L'étape qui a échoué est marquée dans le journal.
+  await expect(page.locator(".log-line").last()).toHaveText(/✗$/);
   expect(await received(request)).toHaveLength(0);
 });

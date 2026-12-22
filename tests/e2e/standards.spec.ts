@@ -1,16 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const PATHS = [
-  "",
-  "projets/",
-  "sites/",
-  "certifications/",
-  "a-propos/",
-  "securite/",
-  "contact/",
-  "confidentialite/",
-];
+// Les rubriques sont des sections de l'accueil : deux pages par langue.
+const PATHS = ["", "confidentialite/"];
 const LANGS = ["fr", "en"];
 
 test("security.txt : champs requis, expiration dans moins d'un an", async ({
@@ -40,12 +31,12 @@ test("robots.txt pointe vers le sitemap, qui liste chaque page dans les deux lan
 });
 
 for (const lang of LANGS) {
-  test(`/${lang}/contact/ : formulaire classique vers /api/contact, sans JavaScript`, async ({
+  test(`/${lang}/ : formulaire classique vers /api/contact, sans JavaScript`, async ({
     browser,
   }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
-    await page.goto(`/${lang}/contact/`);
+    await page.goto(`/${lang}/`);
     const form = page.locator("form");
     await expect(form).toHaveAttribute("action", "/api/contact");
     await expect(form).toHaveAttribute("method", "post");
@@ -62,10 +53,10 @@ for (const lang of LANGS) {
   });
 }
 
-test("/fr/contact/ : avec JavaScript, startedAt reçoit l'heure de rendu", async ({
+test("/fr/ : avec JavaScript, startedAt reçoit l'heure de rendu", async ({
   page,
 }) => {
-  await page.goto("/fr/contact/");
+  await page.goto("/fr/");
   const field = page.locator('[name="startedAt"]');
   await expect(field).toBeEnabled();
   expect(Number(await field.inputValue())).toBeGreaterThan(1_700_000_000_000);
@@ -90,26 +81,12 @@ test("/en/confidentialite/ : même contenu en anglais", async ({ page }) => {
 });
 
 for (const lang of LANGS) {
-  test(`/${lang}/contact/ : aucune violation axe serious ou critical`, async ({
-    page,
-  }) => {
-    await page.goto(`/${lang}/contact/`);
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(
-      violations.filter(
-        (v) => v.impact === "serious" || v.impact === "critical",
-      ),
-    ).toEqual([]);
-  });
-}
-
-for (const lang of LANGS) {
-  test(`/${lang}/securite/ : empreinte PGP et clé publique à télécharger`, async ({
+  test(`/${lang}/#securite : empreinte PGP et clé publique à télécharger`, async ({
     page,
     request,
   }) => {
-    await page.goto(`/${lang}/securite/`);
-    const main = page.locator("main");
+    await page.goto(`/${lang}/`);
+    const main = page.locator("#securite");
     await expect(main).toContainText("8830 7E0C 46C8 4771 133A");
     await expect(main).not.toContainText("TODO-CONTENU");
     await expect(main.locator('a[href="/pgp-key.asc"]')).toBeVisible();
@@ -134,8 +111,6 @@ for (const [lang, name, motto, tagline] of [
 ]) {
   test(`/${lang}/ : accroche et présentation`, async ({ page }) => {
     await page.goto(`/${lang}/`);
-    await expect(page.locator("main")).toContainText(tagline);
-    await page.goto(`/${lang}/a-propos/`);
     const main = page.locator("main");
     for (const text of [name, tagline, motto, "PostgreSQL"])
       await expect(main).toContainText(text);

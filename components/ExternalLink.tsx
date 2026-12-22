@@ -8,7 +8,12 @@ export function ExternalLink({
   children: ReactNode;
 }) {
   return (
-    <a href={href} rel="noopener noreferrer" className="underline">
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="underline"
+    >
       {children}
     </a>
   );

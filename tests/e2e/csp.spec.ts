@@ -51,7 +51,7 @@ test("aucune violation CSP sur chaque route, et un script injecté est bloqué",
 test("l'hydratation fonctionne malgré la CSP (le champ startedAt reçoit l'heure)", async ({
   page,
 }) => {
-  await page.goto("/fr/contact/");
+  await page.goto("/fr/");
   const field = page.locator('[name="startedAt"]');
   await expect(field).toBeEnabled();
 });

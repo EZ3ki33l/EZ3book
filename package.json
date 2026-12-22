@@ -12,7 +12,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:infra": "vitest run --config vitest.infra.config.ts",
-    "test:e2e": "pnpm run build && playwright test",
+    "test:e2e": "CONTENT_FILE=content/fallback.json pnpm run build && playwright test",
     "audit": "pnpm audit --audit-level=high",
     "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test && pnpm run build",
     "gen:ascii": "node scripts/gen-ascii.ts",

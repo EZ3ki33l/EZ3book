@@ -17,7 +17,12 @@ export default async function PrivacyPage({
   const p = t.privacy;
   return (
     <div className="page-width py-12">
-      <h1 className="text-2xl font-bold">{t.pages.privacy}</h1>
+      <h1 className="text-3xl font-bold">
+        <span aria-hidden="true" className="text-accent">
+          ~/
+        </span>
+        {t.pages.privacy}
+      </h1>
       <p className="mt-4 max-w-[80ch]">{p.intro}</p>
       {[
         [p.cookiesTitle, p.cookies],

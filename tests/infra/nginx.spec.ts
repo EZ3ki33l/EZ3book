@@ -9,6 +9,16 @@ const CONF_HEADERS = [...CONF.matchAll(/^add_header (\S+)/gm)].map((m) =>
   m[1].toLowerCase(),
 );
 
+// Anciennes pages des rubriques, devenues des sections de l'accueil (redirects.conf).
+const OLD_PAGES = [
+  "projets",
+  "sites",
+  "certifications",
+  "a-propos",
+  "securite",
+  "contact",
+];
+
 async function routes(request: import("@playwright/test").APIRequestContext) {
   const xml = await (await request.get("/sitemap.xml")).text();
   const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
@@ -120,8 +130,12 @@ test("le fichier HTTP de l'hôte passe nginx -t sans aucun certificat", async ()
 test("chaque route, 404 et redirection de / comprises, porte tous les en-têtes", async ({
   request,
 }) => {
-  const paths = [...(await routes(request)), "/"];
-  expect(paths.length).toBeGreaterThan(16);
+  const paths = [
+    ...(await routes(request)),
+    "/",
+    ...OLD_PAGES.map((page) => `/fr/${page}/`),
+  ];
+  expect(paths.length).toBeGreaterThan(10);
   for (const path of paths) {
     const res = await request.get(path, { maxRedirects: 0 });
     const h = res.headers();
@@ -149,16 +163,28 @@ test("aucune source map n'est servie", async ({ request }) => {
 });
 
 test("POST sur une page statique : 405", async ({ request }) => {
-  for (const path of ["/fr/", "/fr/projets/"])
+  for (const path of ["/fr/", "/fr/confidentialite/"])
     expect((await request.post(path)).status()).toBe(405);
 });
 
 test("un répertoire sans slash final est redirigé avec une Location relative", async ({
   request,
 }) => {
-  const res = await request.get("/fr/projets", { maxRedirects: 0 });
+  const res = await request.get("/fr/confidentialite", { maxRedirects: 0 });
   expect(res.status()).toBe(301);
-  expect(res.headers()["location"]).toBe("/fr/projets/");
+  expect(res.headers()["location"]).toBe("/fr/confidentialite/");
+});
+
+test("les anciennes pages des rubriques mènent à leur section de l'accueil (301)", async ({
+  request,
+}) => {
+  for (const lang of ["fr", "en"])
+    for (const page of OLD_PAGES)
+      for (const path of [`/${lang}/${page}/`, `/${lang}/${page}`]) {
+        const res = await request.get(path, { maxRedirects: 0 });
+        expect(res.status(), path).toBe(301);
+        expect(res.headers()["location"], path).toBe(`/${lang}/#${page}`);
+      }
 });
 
 // Review Focus 5 : redirection de `/` selon Accept-Language.
@@ -190,8 +216,8 @@ test("/securite ne cite que des en-têtes présents dans security-headers.conf",
   page,
 }) => {
   for (const lang of ["fr", "en"]) {
-    await page.goto(`/${lang}/securite/`);
-    const text = await page.locator("main").innerText();
+    await page.goto(`/${lang}/`);
+    const text = await page.locator("#securite").innerText();
     const cited = text.match(/\b[A-Z][a-z]*(?:-[A-Z][a-z]+)+\b/g) ?? [];
     for (const name of cited)
       expect(CONF_HEADERS, `${name} cité sur /${lang}/securite/`).toContain(

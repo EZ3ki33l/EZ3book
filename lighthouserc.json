@@ -2,7 +2,11 @@
   "ci": {
     "collect": {
       "staticDistDir": "out",
-      "url": ["/fr/index.html", "/en/index.html", "/fr/projets/index.html"],
+      "url": [
+        "/fr/index.html",
+        "/en/index.html",
+        "/fr/confidentialite/index.html"
+      ],
       "numberOfRuns": 3,
       "settings": { "chromeFlags": "--no-sandbox" }
     },

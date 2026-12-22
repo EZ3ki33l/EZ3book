@@ -3,20 +3,20 @@ type Code = "ok" | "bad_request" | "rate_limited" | "unavailable";
 
 const TEXTS: Record<Code, { fr: string; en: string }> = {
   ok: {
-    fr: "Message envoyé, merci.",
-    en: "Message sent, thank you.",
+    fr: "Message envoyé. Merci, je vous réponds dès que possible.",
+    en: "Message sent. Thanks, I'll get back to you soon.",
   },
   bad_request: {
-    fr: "Le message n'a pas pu être envoyé : vérifiez les champs et réessayez.",
-    en: "The message could not be sent: please check the fields and try again.",
+    fr: "Le message n'est pas parti. Vérifiez que chaque champ est rempli (10 caractères au moins pour le message), puis réessayez.",
+    en: "Your message didn't go through. Check that every field is filled in (at least 10 characters for the message), then try again.",
   },
   rate_limited: {
-    fr: "Trop de messages envoyés depuis votre adresse. Réessayez dans une heure.",
-    en: "Too many messages from your address. Please try again in an hour.",
+    fr: "Trop de messages en peu de temps. Réessayez dans une heure.",
+    en: "Too many messages in a short time. Try again in an hour.",
   },
   unavailable: {
-    fr: "Le service est momentanément indisponible. Réessayez plus tard.",
-    en: "The service is temporarily unavailable. Please try again later.",
+    fr: "Le formulaire ne fonctionne pas pour le moment. Réessayez un peu plus tard.",
+    en: "The form isn't working right now. Try again a little later.",
   },
 };
 
@@ -35,7 +35,7 @@ export function renderPage(code: Code): string {
 <main>
 <p>${t.fr}</p>
 <p lang="en">${t.en}</p>
-<p><a href="/fr/contact/">Retour</a> · <a href="/en/contact/" hreflang="en" lang="en">Back</a></p>
+<p><a href="/fr/#contact">Retour au site</a> · <a href="/en/#contact" hreflang="en" lang="en">Back to the site</a></p>
 </main>
 </body>
 </html>

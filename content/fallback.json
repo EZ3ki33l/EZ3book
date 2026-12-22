@@ -55,7 +55,18 @@
       "language": "TypeScript",
       "stars": 0,
       "pushedAt": "2026-12-01T10:00:00.000Z",
-      "htmlUrl": "https://github.com/EZ3ki33l/todo-list"
+      "htmlUrl": "https://github.com/EZ3ki33l/todo-list",
+      "topics": [],
+      "homepage": null,
+      "license": null,
+      "forks": 0,
+      "openIssues": 0,
+      "createdAt": null,
+      "languages": [
+        { "name": "TypeScript", "bytes": 9000 },
+        { "name": "CSS", "bytes": 1000 }
+      ],
+      "commits": []
     }
   ]
 }

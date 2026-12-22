@@ -1,4 +1,5 @@
 import z from "zod";
+import { httpsUrlSchema } from "../schemas/url.ts";
 import { RepoSchema, type Repo } from "../content/types.ts";
 
 // Réponse de l'API GitHub : contenu non fiable. Les champs inconnus sont tolérés, ceux utilisés sont validés.
@@ -14,7 +15,15 @@ export const GithubRepoSchema = z.object({
   fork: z.boolean(),
   archived: z.boolean(),
   disabled: z.boolean(),
+  topics: z.array(z.string()),
+  homepage: z.string().nullable(),
+  license: z.object({ name: z.string() }).nullable(),
+  forks_count: z.int().nonnegative(),
+  open_issues_count: z.int().nonnegative(),
+  created_at: z.string(),
 });
+
+const HomepageSchema = httpsUrlSchema("any");
 
 // shortcut: un dépôt vide (pushed_at null) échoue au schéma et n'est pas listé, à revoir s'il doit apparaître.
 export function filterPublicRepos(raw: unknown[]): Repo[] {
@@ -37,6 +46,15 @@ export function filterPublicRepos(raw: unknown[]): Repo[] {
       stars: r.stargazers_count,
       pushedAt: r.pushed_at,
       htmlUrl: r.html_url,
+      topics: r.topics,
+      // Champ libre sur GitHub (souvent vide) : une adresse non https est ignorée, le dépôt reste listé.
+      homepage: HomepageSchema.safeParse(r.homepage).success
+        ? r.homepage
+        : null,
+      license: r.license?.name ?? null,
+      forks: r.forks_count,
+      openIssues: r.open_issues_count,
+      createdAt: r.created_at,
     });
     if (repo.success) repos.push(repo.data);
     else invalid++;

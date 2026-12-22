@@ -9,16 +9,26 @@ type Project = Extract<ContentItem, { type: "project" }>;
 export function ProjectCard({
   item,
   locale,
+  heading: Heading = "h2",
 }: {
   item: Project;
   locale: Locale;
+  heading?: "h2" | "h3";
 }) {
   const t = getDictionary(locale).content;
   return (
-    <article className="border border-foreground/30 p-4">
-      <h2 className="font-bold">{item.title}</h2>
+    <article className="border-l-2 border-accent pl-4">
+      <Heading className="text-lg font-bold">{item.title}</Heading>
       <Localized text={item.text} locale={locale} />
-      {item.tags && <p className="mt-2 text-sm">{item.tags.join(" · ")}</p>}
+      {item.tags && (
+        <ul className="mt-3 flex flex-wrap gap-2 text-sm">
+          {item.tags.map((tag) => (
+            <li key={tag} className="border border-foreground/30 px-2">
+              {tag}
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="mt-3 flex flex-wrap gap-4">
         {item.link && <ExternalLink href={item.link}>{t.source}</ExternalLink>}
         {item.site && (

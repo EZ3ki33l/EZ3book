@@ -38,6 +38,14 @@ const repo = (name: string): Repo => ({
   stars: 1,
   pushedAt: "2026-12-01T10:00:00Z",
   htmlUrl: `https://github.com/octo/${name}`,
+  topics: [],
+  homepage: null,
+  license: null,
+  forks: 0,
+  openIssues: 0,
+  createdAt: null,
+  languages: [],
+  commits: [],
 });
 
 let dir: string;

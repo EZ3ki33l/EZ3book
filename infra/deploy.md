@@ -33,12 +33,21 @@ cat > /etc/logrotate.d/vitrine <<'ROT'
     rotate 13
     compress
     missingok
-    notifempty
     postrotate
         [ -s /run/nginx.pid ] && kill -USR1 "$(cat /run/nginx.pid)"
     endscript
 }
 ROT
+```
+
+Ne pas ajouter `notifempty` : un journal vide ne serait pas tourné, et les anciens fichiers resteraient au-delà de 14 jours.
+
+Le nginx du conteneur n'enregistre aucune visite ; seules ses erreurs, rares, vont dans journald avec l'adresse du visiteur. journald supprime des fichiers entiers : pour que rien ne dépasse 14 jours, ces fichiers doivent changer chaque jour (réglage commun à tout le serveur) :
+
+```sh
+install -d /etc/systemd/journald.conf.d
+printf '[Journal]\nMaxFileSec=1day\n' > /etc/systemd/journald.conf.d/vitrine.conf
+systemctl restart systemd-journald
 ```
 
 Aucune donnée à sauvegarder (site reconstruit depuis Discord et GitHub). Conserver une copie de `/etc/vitrine/*.env` dans un gestionnaire de secrets.
@@ -84,7 +93,7 @@ nginx inclut `/srv/vitrine/csp-map.conf`, écrit par le builder : **construire a
 
 ```sh
 cd /opt/vitrine
-docker compose -f infra/compose.yaml build
+docker compose -f infra/compose.yaml --profile build build
 docker compose -f infra/compose.yaml run --rm builder
 docker compose -f infra/compose.yaml up -d nginx contact
 curl -sI http://127.0.0.1:8081/fr/        # 200 et les huit en-têtes
@@ -119,13 +128,19 @@ Le service recharge le nginx **du conteneur** après chaque construction réussi
 
 ```sh
 cd /opt/vitrine && git pull --ff-only
-docker compose -f infra/compose.yaml build
-docker compose -f infra/compose.yaml up -d nginx contact
+docker compose -f infra/compose.yaml --profile build build
+docker compose -f infra/compose.yaml run --rm builder
+docker compose -f infra/compose.yaml up -d --force-recreate nginx contact
 ```
+
+- `--profile build` : sans lui, l'image du `builder` n'est pas reconstruite et le site reste à l'ancienne version.
+- `--force-recreate` : sans lui, nginx garde l'ancien `vitrine.conf` (un fichier monté seul n'est pas relu après `git pull`).
+- Si `infra/nginx/outer/` ou `infra/systemd/` ont changé, refaire les copies des sections 5 et 6.
 
 ## Limites connues
 
 - Le réseau `egress` n'est pas filtré : `contact` et `builder` peuvent joindre tout Internet. Docker ne filtre pas par nom de domaine. Pour restreindre à Discord et GitHub, ajouter des règles dans la chaîne `DOCKER-USER` ou un proxy sortant.
+- Les erreurs survenues avant que nginx ne sache quel site est demandé (échec TLS, par exemple) vont dans le journal général de l'hôte, tourné à part.
 - La limite de débit du service est en mémoire : un redémarrage la remet à zéro.
 - Les limites de nginx (`limit_req`, 413) répondent avec la page par défaut de nginx, pas avec le message bilingue du service.
 

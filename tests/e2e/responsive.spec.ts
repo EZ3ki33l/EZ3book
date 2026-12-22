@@ -28,7 +28,8 @@ for (const screen of screens) {
 
     // Sur grand écran, le contenu reste large mais centré avec des marges (il ne s'étire pas bord à bord).
     if (screen.width >= 1920) {
-      const box = await page.locator("header").boundingBox();
+      // Le fond de l'en-tête fixe prend toute la largeur : c'est son contenu qui doit garder des marges.
+      const box = await page.locator("header > div").boundingBox();
       expect(box!.width / screen.width).toBeGreaterThan(0.6);
       expect(box!.width / screen.width).toBeLessThan(0.9);
       expect(

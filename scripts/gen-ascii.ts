@@ -6,6 +6,7 @@ const BANNERS: Record<string, string> = {
   ez3ki33l: "EZ3KI33L",
   "404": "404",
   "no-shot": "N/A",
+  hello: "HELLO",
 };
 
 mkdirSync(OUT, { recursive: true });
@@ -21,3 +22,9 @@ for (const [name, text] of Object.entries(BANNERS)) {
     );
   }
 }
+
+// En-tête sur téléphone et une fois réduit : « Small » reste lisible en petit, contrairement à « Mini ».
+writeFileSync(
+  `${OUT}/ez3ki33l-small.txt`,
+  figlet.textSync(BANNERS.ez3ki33l, { font: "Small" }) + "\n",
+);

@@ -1,0 +1,259 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import type { Repo } from "@/lib/content/types";
+import { percent, shares } from "@/lib/content/languages";
+import { formatDay } from "@/lib/i18n/format";
+import { getDictionary } from "@/lib/i18n/get-dictionary";
+import type { Locale } from "@/lib/i18n/locales";
+import { ExternalLink } from "./ExternalLink";
+import { slideTo } from "./SlideLink";
+
+// Barre en caractères : la CSP interdit les attributs style, donc pas de largeur calculée en CSS.
+const BAR_CELLS = 15;
+const bar = (share: number) => {
+  const full = Math.round(share * BAR_CELLS);
+  return "█".repeat(full) + "░".repeat(BAR_CELLS - full);
+};
+
+// Tableau des dépôts, et à droite le détail du dépôt cliqué. Le panneau de détail n'existe qu'après
+// un clic : sans JavaScript, il reste le tableau et ses liens vers GitHub.
+export function RepoBrowser({
+  repos,
+  locale,
+  heading: Heading,
+  cards,
+  title,
+}: {
+  repos: Repo[];
+  locale: Locale;
+  heading: "h3" | "h4";
+  // Cartes du haut de la rubrique et titre du tableau : ils glissent avec le tableau, le détail prend leur place.
+  cards: ReactNode;
+  title: ReactNode;
+}) {
+  const t = getDictionary(locale).content;
+  const Sub = Heading === "h3" ? "h4" : "h5";
+  const [selected, setSelected] = useState<Repo | null>(null);
+  // Adresse au moment où la fiche a été ouverte (voir onPop).
+  const openedAt = useRef("");
+  const open = (repo: Repo) => {
+    // Le panneau doit être rendu avant de glisser vers lui.
+    flushSync(() => setSelected(repo));
+    const panel = document.getElementById("depot-detail");
+    if (!panel || !slideTo(panel)) return;
+    // Une entrée d'historique par fiche ouverte (même adresse) : le bouton Retour du navigateur ramène au tableau.
+    if (history.state?.depot)
+      history.replaceState({ depot: repo.fullName }, "");
+    else {
+      openedAt.current = location.href;
+      history.pushState({ depot: repo.fullName }, "");
+    }
+  };
+  const toList = () => {
+    const list = document.getElementById("depots");
+    if (list) slideTo(list);
+  };
+  // Le bouton « Tous les dépôts » repasse par l'historique, pour que Retour ne rouvre rien.
+  const back = () => (history.state?.depot ? history.back() : toList());
+  useEffect(() => {
+    // Un changement d'ancre (menu) déclenche aussi popstate : seul le retour à l'adresse d'ouverture,
+    // sans fiche dans l'état, ramène au tableau. Un tour plus tard : le navigateur retraite l'ancre de
+    // l'adresse après popstate, et ôterait le focus posé par slideTo.
+    const onPop = () => {
+      if (!history.state?.depot && location.href === openedAt.current)
+        setTimeout(toList);
+    };
+    addEventListener("popstate", onPop);
+    return () => removeEventListener("popstate", onPop);
+  }, []);
+  return (
+    <div className="slider">
+      <div id="depots" tabIndex={-1}>
+        {cards}
+        {title}
+        <table className="w-full text-left">
+          <thead className="text-sm text-foreground/70">
+            <tr className="border-b border-foreground/30">
+              <th className="py-2 pr-4 font-normal">{t.repoName}</th>
+              <th className="hidden py-2 pr-4 font-normal sm:table-cell">
+                {t.repoLanguage}
+              </th>
+              <th className="py-2 pr-4 font-normal">{t.lastPush}</th>
+              <th className="py-2 font-normal">
+                <span className="sr-only">{t.repoDetails}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {repos.map((r) => (
+              <tr
+                key={r.fullName}
+                // Souris seulement : au clavier, le bouton de la dernière colonne fait la même chose.
+                onClick={(event) => {
+                  if (!(event.target as Element).closest("a, button")) open(r);
+                }}
+                className="cursor-pointer border-b border-foreground/15 hover:bg-foreground/5"
+              >
+                <td className="py-2 pr-4 align-top">
+                  <ExternalLink href={r.htmlUrl}>{r.name}</ExternalLink>
+                  {r.description && (
+                    <span className="block text-sm text-foreground/70">
+                      {r.description}
+                    </span>
+                  )}
+                </td>
+                <td className="hidden py-2 pr-4 align-top sm:table-cell">
+                  {r.language ?? "-"}
+                </td>
+                <td className="py-2 pr-4 align-top whitespace-nowrap">
+                  {formatDay(r.pushedAt, locale)}
+                </td>
+                <td className="py-2 align-top">
+                  <button
+                    type="button"
+                    onClick={() => open(r)}
+                    className="min-h-10 min-w-10 text-2xl text-accent hover:bg-foreground/10"
+                  >
+                    <span aria-hidden="true">→</span>
+                    <span className="sr-only">
+                      {t.repoDetails} {r.name}
+                    </span>
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {selected && (
+        <div id="depot-detail" tabIndex={-1}>
+          <button
+            type="button"
+            onClick={back}
+            className="mb-8 inline-flex items-center gap-3 border border-foreground px-4 py-2 hover:bg-foreground hover:text-background"
+          >
+            <span aria-hidden="true">←</span>
+            {t.repoAll}
+          </button>
+
+          <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
+            <Heading className="min-w-0 text-2xl font-bold break-words">
+              <span aria-hidden="true" className="text-accent">
+                ~/
+              </span>
+              {selected.name}
+            </Heading>
+            <p className="flex flex-wrap gap-x-6 gap-y-1">
+              <ExternalLink href={selected.htmlUrl}>
+                {t.repoGithub}
+              </ExternalLink>
+              {selected.homepage && (
+                <ExternalLink href={selected.homepage}>
+                  {t.openSite}
+                </ExternalLink>
+              )}
+            </p>
+          </div>
+          {selected.description && (
+            <p className="mt-2 max-w-[65ch] text-foreground/80">
+              {selected.description}
+            </p>
+          )}
+          {selected.topics.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-2 text-sm">
+              {selected.topics.map((topic) => (
+                <li key={topic} className="border border-foreground/30 px-2">
+                  {topic}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <dl className="mt-6 grid grid-cols-2 gap-x-8 gap-y-4 border-y border-foreground/20 py-4 sm:grid-cols-3 lg:grid-cols-6">
+            {(
+              [
+                // Sans répartition (GitHub n'a pas répondu), le langage principal seul.
+                ...(selected.languages.length === 0
+                  ? [[t.repoLanguage, selected.language] as const]
+                  : []),
+                [
+                  t.repoCreated,
+                  selected.createdAt && formatDay(selected.createdAt, locale),
+                ],
+                [t.lastPush, formatDay(selected.pushedAt, locale)],
+                [t.repoLicense, selected.license],
+                [t.stars, selected.stars],
+                [t.repoForks, selected.forks],
+                [t.repoIssues, selected.openIssues],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-sm text-foreground/70">{label}</dt>
+                <dd className="mt-1 font-bold">{value ?? "-"}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {/* Les deux colonnes partent de la même ligne ; sur téléphone, elles s'empilent. */}
+          <div className="mt-8 grid gap-x-12 gap-y-8 lg:grid-cols-[2fr_3fr]">
+            {selected.languages.length > 0 && (
+              <div>
+                <Sub className="mb-3 font-bold">{t.repoLanguages}</Sub>
+                <ul className="w-fit max-w-full space-y-1">
+                  {shares(selected.languages).map(({ name, share }) => (
+                    <li
+                      key={name}
+                      className="grid grid-cols-[minmax(0,10ch)_auto_auto] items-baseline gap-x-3"
+                    >
+                      <span className="truncate">{name}</span>
+                      <span aria-hidden="true" className="text-accent">
+                        {bar(share)}
+                      </span>
+                      <span className="text-right">
+                        {percent(share, locale)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {selected.commits.length > 0 && (
+              <div className="min-w-0">
+                <Sub className="mb-3 font-bold">{t.repoCommits}</Sub>
+                {/* Comme « git log --oneline » : sha court, message, date. Largeurs fixes pour aligner. */}
+                <ol className="space-y-1">
+                  {selected.commits.map((c) => (
+                    <li
+                      key={c.sha}
+                      className="grid grid-cols-[minmax(0,1fr)_13ch] gap-x-4 sm:grid-cols-[7ch_minmax(0,1fr)_13ch]"
+                    >
+                      <code
+                        aria-hidden="true"
+                        className="hidden text-accent sm:block"
+                      >
+                        {c.sha.slice(0, 7)}
+                      </code>
+                      {/* Message coupé à l'écran, entier au survol. */}
+                      <span className="truncate" title={c.message}>
+                        <ExternalLink href={c.url}>{c.message}</ExternalLink>
+                      </span>
+                      <time
+                        dateTime={c.date}
+                        className="text-right whitespace-nowrap text-foreground/70"
+                      >
+                        {formatDay(c.date, locale)}
+                      </time>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

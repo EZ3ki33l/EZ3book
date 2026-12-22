@@ -25,7 +25,7 @@ services:
     cap_add: [NET_BIND_SERVICE, CHOWN, SETGID, SETUID]
     security_opt: ["no-new-privileges:true"]
     pids_limit: 128
-    # Journaux d'accès dans journald : la rétention de 14 jours se règle là (infra/deploy.md).
+    # Aucun journal d'accès (vitrine.conf) ; les erreurs vont dans journald, rétention : infra/deploy.md.
     logging:
       driver: journald
     networks: [edge, backend]

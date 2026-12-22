@@ -5,5 +5,9 @@ export const ALLOWED_VERIFICATION_HOSTS = [
   "www.coursera.org",
 ] as const;
 
-// Liste blanche des dépôts GitHub mis en avant, au format "proprietaire/depot". Vide au départ.
-export const FEATURED_REPOS: string[] = [];
+// Dépôts GitHub mis en avant en tête de la rubrique Projets, dans cet ordre, au format "proprietaire/depot".
+export const FEATURED_REPOS: string[] = [
+  "EZ3ki33l/vitrine",
+  "EZ3ki33l/bibliothequeNestJs",
+  "EZ3ki33l/SuCoCo",
+];

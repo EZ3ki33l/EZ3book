@@ -225,6 +225,21 @@ describe("handleContact : limiteur", () => {
     expect((await handleContact(req({ ip: "8.8.8.8" }), d)).status).toBe(429);
   });
 
+  test("six IP qui envoient n'importe quoi ne bloquent pas un vrai visiteur", async () => {
+    const d = deps();
+    for (let ip = 0; ip < 6; ip++)
+      for (let i = 0; i < 5; i++)
+        await handleContact(
+          req({
+            ip: `6.6.6.${ip}`,
+            bodyText: i % 2 ? "n'importe quoi" : form({ website: "x" }),
+          }),
+          d,
+        );
+    expect((await handleContact(req(), d)).status).toBe(200);
+    expect(calls).toHaveLength(1);
+  });
+
   test("le champ piège compte dans la limite (un robot ne peut pas spammer gratuitement)", async () => {
     const d = deps();
     for (let i = 0; i < 5; i++)

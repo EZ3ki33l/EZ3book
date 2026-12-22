@@ -23,7 +23,7 @@ import {
   type Rejected,
 } from "../lib/discord/load-content.ts";
 import { SiteContentSchema, type Repo } from "../lib/content/types.ts";
-import { fetchPublicRepos } from "../lib/github/fetch-repos.ts";
+import { fetchPublicRepos, withDetails } from "../lib/github/fetch-repos.ts";
 import { parseBuildEnv } from "../lib/schemas/env.ts";
 import { writeNginxCspMap } from "./csp-hashes.ts";
 
@@ -190,8 +190,14 @@ if (import.meta.main) {
         token: env.DISCORD_BOT_TOKEN,
         channelId: env.DISCORD_CHANNEL_ID,
       }),
-    fetchRepos: () =>
-      fetchPublicRepos({ login: env.GITHUB_LOGIN, token: env.GITHUB_TOKEN }),
+    fetchRepos: async () =>
+      withDetails(
+        await fetchPublicRepos({
+          login: env.GITHUB_LOGIN,
+          token: env.GITHUB_TOKEN,
+        }),
+        { token: env.GITHUB_TOKEN },
+      ),
     ownerId: env.DISCORD_OWNER_ID,
     runNextBuild,
     releasesDir: resolve(process.env.RELEASES_DIR ?? "releases"),

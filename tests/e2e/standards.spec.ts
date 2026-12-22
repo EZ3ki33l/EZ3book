@@ -1,16 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const PATHS = [
-  "",
-  "projets/",
-  "sites/",
-  "certifications/",
-  "a-propos/",
-  "securite/",
-  "contact/",
-  "confidentialite/",
-];
+// Les rubriques sont des sections de l'accueil : deux pages par langue.
+const PATHS = ["", "confidentialite/"];
 const LANGS = ["fr", "en"];
 
 test("security.txt : champs requis, expiration dans moins d'un an", async ({
@@ -22,6 +13,7 @@ test("security.txt : champs requis, expiration dans moins d'un an", async ({
   expect(body).toMatch(/^Contact: \S+/m);
   expect(body).toMatch(/^Canonical: https:\/\/\S+/m);
   expect(body).toMatch(/^Preferred-Languages: fr, en$/m);
+  expect(body).toMatch(/^Encryption: https:\/\/ez3ki33l\.ovh\/pgp-key\.asc$/m);
   const expires = new Date(body.match(/^Expires: (\S+)$/m)?.[1] ?? "");
   expect(expires.getTime()).toBeGreaterThan(Date.now());
   expect(expires.getTime()).toBeLessThan(Date.now() + 365 * 86_400_000);
@@ -39,13 +31,14 @@ test("robots.txt pointe vers le sitemap, qui liste chaque page dans les deux lan
 });
 
 for (const lang of LANGS) {
-  test(`/${lang}/contact/ : formulaire classique vers /api/contact, sans JavaScript`, async ({
+  test(`/${lang}/ : formulaire classique vers /api/contact, sans JavaScript`, async ({
     browser,
   }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
-    await page.goto(`/${lang}/contact/`);
-    const form = page.locator("form");
+    await page.goto(`/${lang}/`);
+    // Celui de la section Contact (le terminal de l'accueil a le sien).
+    const form = page.locator("#contact form");
     await expect(form).toHaveAttribute("action", "/api/contact");
     await expect(form).toHaveAttribute("method", "post");
     for (const name of ["name", "email", "message", "website", "lang"])
@@ -61,10 +54,10 @@ for (const lang of LANGS) {
   });
 }
 
-test("/fr/contact/ : avec JavaScript, startedAt reçoit l'heure de rendu", async ({
+test("/fr/ : avec JavaScript, startedAt reçoit l'heure de rendu", async ({
   page,
 }) => {
-  await page.goto("/fr/contact/");
+  await page.goto("/fr/");
   const field = page.locator('[name="startedAt"]');
   await expect(field).toBeEnabled();
   expect(Number(await field.inputValue())).toBeGreaterThan(1_700_000_000_000);
@@ -89,15 +82,38 @@ test("/en/confidentialite/ : même contenu en anglais", async ({ page }) => {
 });
 
 for (const lang of LANGS) {
-  test(`/${lang}/contact/ : aucune violation axe serious ou critical`, async ({
+  test(`/${lang}/#securite : empreinte PGP et clé publique à télécharger`, async ({
     page,
+    request,
   }) => {
-    await page.goto(`/${lang}/contact/`);
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(
-      violations.filter(
-        (v) => v.impact === "serious" || v.impact === "critical",
-      ),
-    ).toEqual([]);
+    await page.goto(`/${lang}/`);
+    const main = page.locator("#securite");
+    await expect(main).toContainText("8830 7E0C 46C8 4771 133A");
+    await expect(main).not.toContainText("TODO-CONTENU");
+    await expect(main.locator('a[href="/pgp-key.asc"]')).toBeVisible();
+    const key = await (await request.get("/pgp-key.asc")).text();
+    expect(key).toContain("BEGIN PGP PUBLIC KEY BLOCK");
+  });
+}
+
+for (const [lang, name, motto, tagline] of [
+  [
+    "fr",
+    "Romain alias EZ3ki33l",
+    "Comprendre comment ça marche, puis comment ça casse.",
+    "Support, Linux et cybersécurité",
+  ],
+  [
+    "en",
+    "Romain, aka EZ3ki33l",
+    "Understand how it works, then how it breaks.",
+    "Support, Linux and cybersecurity",
+  ],
+]) {
+  test(`/${lang}/ : accroche et présentation`, async ({ page }) => {
+    await page.goto(`/${lang}/`);
+    const main = page.locator("main");
+    for (const text of [name, tagline, motto, "PostgreSQL"])
+      await expect(main).toContainText(text);
   });
 }

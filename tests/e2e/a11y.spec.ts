@@ -104,11 +104,12 @@ test("intro jouée une seule fois : ni lien, ni rechargement, ni changement de l
   await expect(page.locator(".intro")).toHaveCount(0);
 
   await page.getByRole("link", { name: "projets", exact: true }).click();
-  await expect(page).toHaveURL(/\/fr\/projets\/$/);
+  await expect(page.locator("#projets")).toBeFocused();
   await expect(page.locator(".intro")).toHaveCount(0, { timeout: SHORT });
 
+  // La langue change, la section reste : /fr/ (sur Projets) -> /en/#projets.
   await page.getByRole("link", { name: "English" }).click();
-  await expect(page).toHaveURL(/\/en\/projets\/$/);
+  await expect(page).toHaveURL(/\/en\/#projets$/);
   await expect(page.locator(".intro")).toHaveCount(0, { timeout: SHORT });
 
   await page.reload();
@@ -127,6 +128,6 @@ for (const lang of langs) {
 test("404.html : bilingue et sans attribut style", () => {
   const html = readFileSync("out/404.html", "utf8");
   expect(html).not.toMatch(STYLE_ATTR);
-  expect(html).toContain("Page introuvable");
-  expect(html).toContain("Page not found");
+  expect(html).toContain("Cette page n'existe pas");
+  expect(html).toContain("This page doesn't exist");
 });

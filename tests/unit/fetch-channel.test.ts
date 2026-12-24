@@ -90,6 +90,15 @@ describe("fetchChannelMessages", () => {
             author: { id: "7", bot: true },
             webhook_id: "9",
             edited_timestamp: "2026-12-02T10:00:00+00:00",
+            attachments: [
+              {
+                id: "5",
+                filename: "badge.png",
+                url: "https://cdn.discordapp.com/attachments/1/5/badge.png?ex=1",
+                content_type: "image/png",
+                size: 1234,
+              },
+            ],
           }),
           message(1),
         ]),
@@ -103,7 +112,15 @@ describe("fetchChannelMessages", () => {
       content: "message 0",
       timestamp: "2026-12-01T10:00:00.000000+00:00",
       editedTimestamp: "2026-12-02T10:00:00+00:00",
+      attachments: [
+        {
+          url: "https://cdn.discordapp.com/attachments/1/5/badge.png?ex=1",
+          contentType: "image/png",
+          size: 1234,
+        },
+      ],
     });
+    expect(human.attachments).toEqual([]);
     expect(human.isBot).toBe(false);
     expect(human.webhookId).toBeNull();
   });

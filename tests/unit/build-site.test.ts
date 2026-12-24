@@ -31,7 +31,21 @@ const message = (id: string, content: string): RawMessage => ({
   content,
   timestamp: "2026-12-01T10:00:00.000000+00:00",
   editedTimestamp: null,
+  attachments: [],
 });
+const withBadge: RawMessage = {
+  ...message(
+    "7",
+    "type: certification\nversion: 1\ntitre: T\norganisme: O\ndate: 2026-11\nlien: https://www.credly.com/badges/abc\nfr: Texte.",
+  ),
+  attachments: [
+    {
+      url: "https://cdn.discordapp.com/attachments/1/2/badge.png?hm=SIGNATURE",
+      contentType: "image/png",
+      size: 3,
+    },
+  ],
+};
 const project = (slug: string) =>
   `type: project\nversion: 1\nslug: ${slug}\ntitre: Titre\nsource: private\nfr: Un projet.`;
 const repo = (name: string): Repo => ({
@@ -63,6 +77,7 @@ afterEach(() => rm(dir, { recursive: true, force: true }));
 const deps = (over: Partial<BuildDeps> = {}): BuildDeps => ({
   // Le jeton existe seulement dans cette fermeture, comme dans le vrai point d'entrée.
   fetchMessages: async () => (TOKEN ? [message("1", project("a"))] : []),
+  fetchBadge: async () => new Uint8Array([1, 2, 3]),
   fetchRepos: async () => [repo("r1")],
   ownerId: OWNER,
   runNextBuild: async (_contentFile, outDir) => {
@@ -113,6 +128,45 @@ describe("buildSite", () => {
     const map = await readFile(join(dir, "csp-map.conf"), "utf-8");
     expect(map).toMatch(/"\/fr\/" "'sha256-[^']+'";/);
     expect(result.released).toBeTruthy();
+  });
+
+  test("badge joint à une certification : publié sous /badges/<id>.png", async () => {
+    const urls: string[] = [];
+    await buildSite(
+      deps({
+        fetchMessages: async () => [withBadge, message("1", project("a"))],
+        fetchBadge: async (url) => {
+          urls.push(url);
+          return new Uint8Array([1, 2, 3]);
+        },
+      }),
+    );
+    expect(urls).toEqual([withBadge.attachments[0].url]);
+    expect(await readdir(join(dir, "current", "badges"))).toEqual(["7.png"]);
+    expect([
+      ...(await readFile(join(dir, "current", "badges", "7.png"))),
+    ]).toEqual([1, 2, 3]);
+    // L'adresse signée n'est écrite nulle part.
+    expect(await readFile(join(dir, "content.json"), "utf-8")).not.toContain(
+      "SIGNATURE",
+    );
+  });
+
+  test("badge impossible à télécharger : le site en ligne ne change pas", async () => {
+    const first = await buildSite(deps());
+    const before = await entries();
+    await expect(
+      buildSite(
+        deps({
+          fetchMessages: async () => [withBadge],
+          fetchBadge: async () => {
+            throw new Error("503");
+          },
+        }),
+      ),
+    ).rejects.toThrow("503");
+    expect(await current()).toBe(await realpath(join(dir, first.released)));
+    expect(await entries()).toEqual(before);
   });
 
   test("fetchMessages lève : rien ne change, aucun dossier incomplet", async () => {

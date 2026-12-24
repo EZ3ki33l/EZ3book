@@ -26,6 +26,7 @@ const message = (
   content,
   timestamp: "2026-12-01T10:00:00.000000+00:00",
   editedTimestamp: null,
+  attachments: [],
   ...extra,
 });
 
@@ -104,5 +105,37 @@ describe("loadDiscordContent", () => {
     expect(result.rejected).toEqual([
       { messageId: "1", reasons: ["duplicate slug: meme"] },
     ]);
+  });
+
+  test("image jointe à une certification : badge ; autre format ou trop lourde : rejet", () => {
+    const certification =
+      "type: certification\nversion: 1\ntitre: T\norganisme: O\ndate: 2026-11\nlien: https://www.credly.com/badges/abc\nfr: Texte.";
+    const png = {
+      url: "https://cdn.discordapp.com/attachments/1/2/badge.png",
+      contentType: "image/png",
+      size: 1_000_000,
+    };
+    const result = loadDiscordContent(
+      [
+        message("1", certification, { attachments: [png] }),
+        message("2", certification),
+        message("3", certification, {
+          attachments: [{ ...png, contentType: "image/svg+xml" }],
+        }),
+        message("4", certification, {
+          attachments: [{ ...png, size: 1_000_001 }],
+        }),
+        message("5", project("a"), { attachments: [png] }),
+      ],
+      OWNER,
+    );
+    expect(
+      result.items.map((i) => [i.id, i.type === "certification" && i.badge]),
+    ).toEqual([
+      ["1", true],
+      ["2", undefined],
+      ["5", false],
+    ]);
+    expect(result.rejected.map((r) => r.messageId)).toEqual(["3", "4"]);
   });
 });

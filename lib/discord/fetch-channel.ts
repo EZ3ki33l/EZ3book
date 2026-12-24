@@ -8,6 +8,7 @@ export type RawMessage = {
   content: string;
   timestamp: string;
   editedTimestamp: string | null;
+  attachments: { url: string; contentType: string | null; size: number }[];
 };
 
 // Les messages d'erreur ne contiennent jamais le jeton ni le corps de la réponse.
@@ -25,6 +26,15 @@ const ApiMessagesSchema = z.array(
     content: z.string(),
     timestamp: z.string(),
     edited_timestamp: z.string().nullish(),
+    attachments: z
+      .array(
+        z.object({
+          url: z.string(),
+          content_type: z.string().nullish(),
+          size: z.int().nonnegative(),
+        }),
+      )
+      .default([]),
   }),
 );
 
@@ -85,6 +95,11 @@ export async function fetchChannelMessages(opts: {
         content: m.content,
         timestamp: m.timestamp,
         editedTimestamp: m.edited_timestamp ?? null,
+        attachments: m.attachments.map((a) => ({
+          url: a.url,
+          contentType: a.content_type ?? null,
+          size: a.size,
+        })),
       });
     // Page incomplète : plus rien avant. Discord renvoie du plus récent au plus ancien.
     if (page.length < limit) break;

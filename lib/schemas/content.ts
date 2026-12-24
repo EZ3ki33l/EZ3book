@@ -31,6 +31,8 @@ export const CertificationSchema = z.strictObject({
   issuer: boundedText(1, 100, { multiline: false }),
   date: monthYear,
   link: httpsUrlSchema(ALLOWED_VERIFICATION_HOSTS),
+  // Image publiée sous /badges/<id>.png : posé par loadDiscordContent, jamais par le texte du message.
+  badge: z.boolean().optional(),
   text: LocalizedTextSchema,
   tags: tags.optional(),
 });

@@ -142,7 +142,7 @@ docker compose -f infra/compose.yaml up -d --force-recreate nginx contact
 
 ## Limites connues
 
-- Le réseau `egress` n'est pas filtré : `contact` et `builder` peuvent joindre tout Internet. Docker ne filtre pas par nom de domaine. Pour restreindre à Discord et GitHub, ajouter des règles dans la chaîne `DOCKER-USER` ou un proxy sortant.
+- Le réseau `egress` n'est pas filtré : `contact` et `builder` peuvent joindre tout Internet. Docker ne filtre pas par nom de domaine. Pour restreindre à Discord (dont `cdn.discordapp.com`, images des badges) et GitHub, ajouter des règles dans la chaîne `DOCKER-USER` ou un proxy sortant.
 - Les erreurs survenues avant que nginx ne sache quel site est demandé (échec TLS, par exemple) vont dans le journal général de l'hôte, tourné à part.
 - La limite de débit du service est en mémoire : un redémarrage la remet à zéro.
 - Les limites de nginx (`limit_req`, 413) répondent avec la page par défaut de nginx, pas avec le message bilingue du service.

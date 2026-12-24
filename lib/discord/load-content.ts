@@ -2,6 +2,8 @@ import type { ContentItem } from "../schemas/content.ts";
 import type { RawMessage } from "./fetch-channel.ts";
 import { parseMessage } from "./parse-message.ts";
 
+const MAX_BADGE_BYTES = 1_000_000;
+
 export type Rejected = { messageId: string; reasons: string[] };
 
 // Bots, webhooks et autres auteurs sont ignorés sans rejet : ce n'est pas du contenu du propriétaire.
@@ -28,6 +30,16 @@ export function loadDiscordContent(
         messageId: m.id,
         reasons: [`duplicate slug: ${result.item.slug}`],
       });
+    } else if (result.item.type === "certification" && m.attachments[0]) {
+      // Première pièce jointe d'une certification : l'image de son badge.
+      const { contentType, size } = m.attachments[0];
+      if (contentType === "image/png" && size <= MAX_BADGE_BYTES)
+        items.push({ ...result.item, badge: true });
+      else
+        rejected.push({
+          messageId: m.id,
+          reasons: ["badge: image PNG de 1 Mo au plus attendue"],
+        });
     } else {
       if (result.item.type === "project") slugs.add(result.item.slug);
       items.push(result.item);

@@ -18,6 +18,7 @@ import {
   fetchChannelMessages,
   type RawMessage,
 } from "../lib/discord/fetch-channel.ts";
+import { fetchBadge } from "../lib/discord/fetch-badge.ts";
 import {
   loadDiscordContent,
   type Rejected,
@@ -35,6 +36,7 @@ import { writeNginxCspMap } from "./csp-hashes.ts";
 
 export type BuildDeps = {
   fetchMessages(): Promise<RawMessage[]>;
+  fetchBadge(url: string): Promise<Uint8Array>;
   fetchRepos(): Promise<Repo[]>;
   ownerId: string;
   runNextBuild(contentFile: string, outDir: string): Promise<void>;
@@ -94,6 +96,16 @@ export async function buildSite(deps: BuildDeps): Promise<BuildResult> {
   // (1) Toute erreur Discord se propage : rien n'a encore été écrit.
   const messages = await deps.fetchMessages();
   const { items, rejected } = loadDiscordContent(messages, deps.ownerId);
+  const badges = await Promise.all(
+    items
+      .filter((item) => item.type === "certification" && item.badge)
+      .map(async ({ id }) => ({
+        id,
+        image: await deps.fetchBadge(
+          messages.find((m) => m.id === id)!.attachments[0].url,
+        ),
+      })),
+  );
 
   const previous = await readContent(
     deps.previousContentFile ?? join(releasesDir, "content.json"),
@@ -133,6 +145,9 @@ export async function buildSite(deps: BuildDeps): Promise<BuildResult> {
 
     // (4) Construction dans un dossier temporaire.
     await deps.runNextBuild(contentFile, join(work, "site"));
+    await mkdir(join(work, "site", "badges"), { recursive: true });
+    for (const { id, image } of badges)
+      await writeFile(join(work, "site", "badges", `${id}.png`), image);
     await rename(join(work, "site"), join(releasesDir, name));
 
     // (5) Hachages CSP de cette version, lus par nginx au prochain rechargement (voir la note du spike CSP).
@@ -227,6 +242,7 @@ if (import.meta.main) {
         token: env.DISCORD_BOT_TOKEN,
         channelId: env.DISCORD_CHANNEL_ID,
       }),
+    fetchBadge,
     fetchRepos: async () =>
       withDetails(
         await fetchPublicRepos({

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono } from "next/font/google";
 import "../globals.css";
 import { getDictionary } from "../../lib/i18n/get-dictionary";
 import { hasLocale, LOCALES } from "../../lib/i18n/locales";
@@ -11,11 +11,6 @@ import { SiteNav } from "@/components/SiteNav";
 import { readAscii, readAsciiFile } from "@/lib/ascii";
 import { LangSwitch } from "@/components/LangSwitch";
 import { SiteHeader } from "@/components/SiteHeader";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -51,7 +46,7 @@ export default async function RootLayout({
     <html
       lang={lang}
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistMono.variable} h-full antialiased`}
     >
       <head>
         {/* Synchrone voulu : il doit s'exécuter avant le premier affichage. */}

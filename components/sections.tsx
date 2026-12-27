@@ -1,6 +1,6 @@
 // Contenu de chaque rubrique de l'accueil (page unique).
 // `heading` : niveau du premier sous-titre, h3 sous le titre d'une section.
-import { FEATURED_REPOS } from "@/content/config";
+import { AUDIT_LINKS, FEATURED_REPOS } from "@/content/config";
 import { IDENTITY } from "@/content/identity";
 import { readAscii } from "@/lib/ascii";
 import { loadSiteContent } from "@/lib/content/load";
@@ -156,6 +156,20 @@ export function SecurityContent({ locale, heading: Heading = "h2" }: Props) {
   return (
     <>
       <p className="max-w-[70ch]">{s.intro}</p>
+      <p className="mt-3">
+        {s.audits
+          .split(/(Mozilla Observatory|SSL Labs|securityheaders\.com)/)
+          .map((part) => {
+            const href = AUDIT_LINKS.get(part);
+            return href ? (
+              <ExternalLink key={part} href={href}>
+                {part}
+              </ExternalLink>
+            ) : (
+              part
+            );
+          })}
+      </p>
 
       <Heading className={`${subtitle} mt-8`}>{s.measuresTitle}</Heading>
       <dl className="grid gap-x-10 gap-y-5 md:grid-cols-2 xl:grid-cols-4">

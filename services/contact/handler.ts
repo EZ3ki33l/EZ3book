@@ -17,6 +17,8 @@ export type ContactDeps = {
   allowedOrigin: string;
   limiter: ReturnType<typeof createRateLimiter>;
   postWebhook(payload: unknown): Promise<{ status: number }>;
+  // Prévient le propriétaire qu'un message n'est pas arrivé ; ne reçoit rien du visiteur.
+  alertUndelivered?(): Promise<unknown>;
 };
 export type ContactResponse = {
   status: number;
@@ -103,9 +105,11 @@ export async function handleContact(
     const { status } = await deps.postWebhook(
       formatDiscordMessage(parsed.data),
     );
-    return status >= 200 && status < 300 ? ok : fail(503, "unavailable");
+    if (status >= 200 && status < 300) return ok;
   } catch {
     // Le message d'erreur peut contenir l'URL du webhook : on ne le propage pas.
-    return fail(503, "unavailable");
   }
+  // Sans attendre : le visiteur n'a pas à patienter pour cette alerte, ni à subir son échec.
+  void deps.alertUndelivered?.().catch(() => undefined);
+  return fail(503, "unavailable");
 }

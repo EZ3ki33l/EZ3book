@@ -43,6 +43,8 @@ export const en: Dictionary = {
   security: {
     intro:
       "This site is fully static: no database, no accounts, no cookies. Only the contact form goes through a dedicated service, isolated from the rest of the server.",
+    audits:
+      "Checked on 27 December 2026: A+ on Mozilla Observatory, SSL Labs and securityheaders.com.",
     measuresTitle: "Measures in place",
     measures: [
       {
@@ -181,7 +183,7 @@ export const en: Dictionary = {
       {
         name: "Git",
         command: "git log --oneline",
-        text: "All my projects are public on GitHub. Every pull request goes through CI: tests, CodeQL and a dependency audit.",
+        text: "Most of my projects are public on GitHub. Every pull request goes through CI: tests, CodeQL and a dependency audit.",
         link: "See my GitHub",
         href: "https://github.com/EZ3ki33l",
       },

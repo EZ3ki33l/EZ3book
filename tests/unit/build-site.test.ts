@@ -15,6 +15,8 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import {
   buildSite,
   formatAddedMessage,
+  formatRejectedMessage,
+  withFailureAlert,
   type BuildDeps,
 } from "../../scripts/build-site.ts";
 import type { RawMessage } from "../../lib/discord/fetch-channel.ts";
@@ -332,6 +334,55 @@ describe("buildSite", () => {
     ).toBeLessThanOrEqual(2000);
   });
 
+  test("rejet : une seule alerte par message refusé, une autre si la raison change", async () => {
+    const alerts: string[][] = [];
+    const run = (...messages: RawMessage[]) =>
+      buildSite(
+        deps({
+          fetchMessages: async () => messages,
+          notifyRejected: async (rejected) => {
+            alerts.push(rejected.map((r) => `${r.messageId} ${r.excerpt}`));
+          },
+        }),
+      );
+    const bad = message("2", "pas le\nformat");
+    await run(message("1", project("a")), bad);
+    expect(alerts).toEqual([["2 pas le format"]]);
+    await run(bad);
+    expect(alerts).toHaveLength(1);
+    await run(bad, message("3", "autre"));
+    expect(alerts.at(-1)).toEqual(["3 autre"]);
+    await run(message("2", "inconnue: x"));
+    expect(alerts.at(-1)).toEqual(["2 inconnue: x"]);
+  });
+
+  test("alerte de rejet en échec : la version est publiée quand même", async () => {
+    const result = await buildSite(
+      deps({
+        fetchMessages: async () => [message("2", "pas le format")],
+        notifyRejected: async () => {
+          throw new Error("500");
+        },
+      }),
+    );
+    expect(await current()).toBe(await realpath(join(dir, result.released)));
+  });
+
+  test("message de rejet : extrait et raisons, 2000 caractères au plus, aucune mention", () => {
+    const one = {
+      messageId: "2",
+      reasons: ["unknown key: x"],
+      excerpt: "x: 1",
+    };
+    const payload = formatRejectedMessage([one]);
+    expect(payload.content).toContain("x: 1");
+    expect(payload.content).toContain("unknown key: x");
+    expect(payload.allowed_mentions).toEqual({ parse: [] });
+    expect(
+      formatRejectedMessage(Array(200).fill(one)).content.length,
+    ).toBeLessThanOrEqual(2000);
+  });
+
   test("le jeton Discord n'apparaît dans aucun fichier écrit", async () => {
     await buildSite(deps());
     const walk = async (p: string): Promise<string[]> =>
@@ -342,5 +393,53 @@ describe("buildSite", () => {
     const site = await walk(join(dir, "current", "fr"));
     for (const file of [...top, ...site])
       expect(await readFile(file, "utf-8")).not.toContain(TOKEN);
+  });
+});
+
+describe("withFailureAlert", () => {
+  let sent: string[];
+  const notify = async (payload: { content: string }) => {
+    sent.push(payload.content);
+  };
+  const failing = async () => {
+    throw new Error("next build a échoué (code 1)");
+  };
+  beforeEach(() => {
+    sent = [];
+  });
+
+  test("premier échec : une alerte avec la cause, et l'erreur se propage", async () => {
+    await expect(withFailureAlert(dir, notify, failing)).rejects.toThrow(
+      "code 1",
+    );
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain("next build a échoué (code 1)");
+  });
+
+  test("échecs suivants : silence jusqu'à la prochaine réussite", async () => {
+    for (let i = 0; i < 3; i++)
+      await expect(withFailureAlert(dir, notify, failing)).rejects.toThrow();
+    expect(sent).toHaveLength(1);
+    expect(await withFailureAlert(dir, notify, async () => "ok")).toBe("ok");
+    await expect(withFailureAlert(dir, notify, failing)).rejects.toThrow();
+    expect(sent).toHaveLength(2);
+  });
+
+  test("alerte non partie : nouvel essai à l'échec suivant, cause d'origine conservée", async () => {
+    const down = async () => {
+      throw new Error("webhook");
+    };
+    await expect(withFailureAlert(dir, down, failing)).rejects.toThrow(
+      "code 1",
+    );
+    await expect(withFailureAlert(dir, notify, failing)).rejects.toThrow();
+    expect(sent).toHaveLength(1);
+  });
+
+  test("sans webhook d'alerte : l'erreur se propage, rien n'est écrit", async () => {
+    await expect(withFailureAlert(dir, undefined, failing)).rejects.toThrow(
+      "code 1",
+    );
+    expect(await entries()).toEqual([]);
   });
 });

@@ -103,6 +103,9 @@ export function createContactServer(deps: ContactDeps) {
 
 if (import.meta.main) {
   const env = parseContactEnv(process.env);
+  const postAlert =
+    env.DISCORD_ALERT_WEBHOOK_URL &&
+    createWebhookPoster(env.DISCORD_ALERT_WEBHOOK_URL);
   createContactServer({
     now: () => Date.now(),
     allowedOrigin: env.ALLOWED_ORIGIN,
@@ -112,5 +115,13 @@ if (import.meta.main) {
       now: () => Date.now(),
     }),
     postWebhook: createWebhookPoster(env.DISCORD_WEBHOOK_URL),
+    alertUndelivered: postAlert
+      ? () =>
+          postAlert({
+            content:
+              "⚠️ Un message du formulaire de contact n'a pas pu être livré. Le visiteur a été invité à réessayer. Vérifier DISCORD_WEBHOOK_URL.",
+            allowed_mentions: { parse: [] },
+          })
+      : undefined,
   }).listen(env.PORT, "0.0.0.0");
 }

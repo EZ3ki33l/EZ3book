@@ -13,7 +13,7 @@ conteneur builder (éphémère, toutes les 15 min) ──> Discord, GitHub ; éc
 
 - **nginx de l'hôte** : seul point d'entrée public. Il termine TLS pour `ez3ki33l.ovh` et `www`, et transmet tout au conteneur. Configuration : [`nginx/outer/ez3ki33l.ovh.http.conf`](nginx/outer/ez3ki33l.ovh.http.conf) (port 80, avant le certificat) puis [`nginx/outer/ez3ki33l.ovh.https.conf`](nginx/outer/ez3ki33l.ovh.https.conf) (TLS, après).
 - **nginx du site** (conteneur) : HTTP seul, publié sur `127.0.0.1:8081`. Il pose **tous** les en-têtes de sécurité (CSP, HSTS, etc.) ; l'hôte ne doit pas en ajouter pour ce site, sinon ils seraient en double.
-- `contact` : utilisateur non root, lecture seule, ne porte que l'URL du webhook.
+- `contact` : utilisateur non root, lecture seule, ne porte que l'URL du webhook de contact et celle du webhook d'alerte.
 - `builder` : seul porteur des jetons Discord et GitHub (et du webhook d'alerte), lancé par `vitrine-build.timer`.
 - L'adresse du visiteur arrive jusqu'au service par `X-Real-IP` (écrasé par l'hôte, lu par le conteneur) : la limite de débit s'applique donc par visiteur.
 
@@ -66,7 +66,7 @@ install -m 0600 /dev/null /etc/vitrine/contact.env
 DISCORD_BOT_TOKEN=...      # bot en lecture seule
 DISCORD_CHANNEL_ID=...
 DISCORD_OWNER_ID=...       # seul auteur accepté
-DISCORD_ALERT_WEBHOOK_URL=https://discord.com/api/webhooks/...   # facultatif : alerte « contenu pris en charge »
+DISCORD_ALERT_WEBHOOK_URL=https://discord.com/api/webhooks/...   # facultatif : contenu pris en charge ou refusé, construction en échec
 GITHUB_LOGIN=EZ3ki33l
 GITHUB_TOKEN=...           # conseillé, lecture du public uniquement : sans lui, GitHub limite à 60 requêtes par heure
 SITE_ORIGIN=https://ez3ki33l.ovh
@@ -76,10 +76,13 @@ SITE_ORIGIN=https://ez3ki33l.ovh
 
 ```
 DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
+DISCORD_ALERT_WEBHOOK_URL=https://discord.com/api/webhooks/...   # facultatif, le même que builder.env : message de contact non livré
 ALLOWED_ORIGIN=https://ez3ki33l.ovh
 ```
 
-L'alerte part après la publication, une fois par nouveau contenu valide. Créer son webhook dans un salon **différent** de celui du contenu : le builder n'y lit que les 200 derniers messages, alertes comprises.
+Alertes envoyées, une fois chacune : nouveau contenu publié, message refusé (avec la raison), construction en échec (la suivante seulement après une réussite). `contact` signale chaque message qu'il n'a pas pu livrer, sans son contenu. Un conteneur `builder` qui ne démarre pas du tout n'envoie rien : voir `journalctl -u vitrine-build.service`.
+
+Créer le webhook d'alerte dans un salon **différent** de celui du contenu : le builder n'y lit que les 200 derniers messages, alertes comprises.
 
 Conseils : un bot dédié en lecture seule, un jeton GitHub limité au public, et pour le webhook un salon **différent** de celui des alertes de sécurité du serveur.
 
@@ -158,4 +161,3 @@ docker compose -f infra/compose.yaml up -d --force-recreate nginx contact
 - [ ] Mozilla Observatory, securityheaders.com et SSL Labs : A+ attendu (HSTS sans `preload`, voir `security-headers.conf`).
 - [ ] ZAP baseline contre le site en ligne : aucune alerte moyenne ou plus.
 - [ ] Reporter résultats et dates dans la page `/securite`, puis relancer `pnpm exec playwright test --project=nginx`.
-- [ ] Décider du sort des anciens sites (Vercel, etc.).

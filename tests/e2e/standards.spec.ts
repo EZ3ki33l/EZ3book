@@ -82,6 +82,28 @@ test("/en/confidentialite/ : même contenu en anglais", async ({ page }) => {
 });
 
 for (const lang of LANGS) {
+  test(`/${lang}/#securite : résultats datés des audits, un lien vers chaque outil`, async ({
+    page,
+  }) => {
+    await page.goto(`/${lang}/`);
+    const audits = page.locator("#securite p", {
+      hasText: "Mozilla Observatory",
+    });
+    await expect(audits).toHaveText(
+      lang === "fr"
+        ? "Vérifié le 27 décembre 2026 : A+ sur Mozilla Observatory, SSL Labs et securityheaders.com."
+        : "Checked on 27 December 2026: A+ on Mozilla Observatory, SSL Labs and securityheaders.com.",
+    );
+    const hrefs = await audits
+      .getByRole("link")
+      .evaluateAll((links) => links.map((a) => (a as HTMLAnchorElement).href));
+    expect(hrefs.map((href) => new URL(href).hostname)).toEqual([
+      "developer.mozilla.org",
+      "www.ssllabs.com",
+      "securityheaders.com",
+    ]);
+  });
+
   test(`/${lang}/#securite : empreinte PGP et clé publique à télécharger`, async ({
     page,
     request,

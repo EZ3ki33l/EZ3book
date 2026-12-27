@@ -42,6 +42,8 @@ export const fr = {
   security: {
     intro:
       "Ce site est entièrement statique : ni base de données, ni compte, ni cookie. Seul le formulaire de contact passe par un service dédié, isolé du reste du serveur.",
+    audits:
+      "Vérifié le 27 décembre 2026 : A+ sur Mozilla Observatory, SSL Labs et securityheaders.com.",
     measuresTitle: "Mesures en place",
     measures: [
       {
@@ -182,7 +184,7 @@ export const fr = {
       {
         name: "Git",
         command: "git log --oneline",
-        text: "Tous mes projets sont publics sur GitHub. Chaque pull request passe par la CI : tests, CodeQL et audit des dépendances.",
+        text: "La plupart de mes projets sont publics sur GitHub. Chaque pull request passe par la CI : tests, CodeQL et audit des dépendances.",
         link: "Voir mon GitHub",
         href: "https://github.com/EZ3ki33l",
       },

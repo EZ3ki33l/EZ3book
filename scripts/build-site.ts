@@ -34,6 +34,7 @@ import { parseBuildEnv } from "../lib/schemas/env.ts";
 import { createWebhookPoster } from "../services/contact/server.ts";
 import { writeNginxCspMap } from "./csp-hashes.ts";
 
+export type RejectedExcerpt = Rejected & { excerpt: string };
 export type BuildDeps = {
   fetchMessages(): Promise<RawMessage[]>;
   fetchBadge(url: string): Promise<Uint8Array>;
@@ -42,6 +43,8 @@ export type BuildDeps = {
   runNextBuild(contentFile: string, outDir: string): Promise<void>;
   // Reçoit les contenus absents de la version précédente, une fois le site publié.
   notifyAdded?(items: ContentItem[]): Promise<void>;
+  // Reçoit les messages refusés que la construction précédente n'avait pas déjà signalés.
+  notifyRejected?(rejected: RejectedExcerpt[]): Promise<void>;
   releasesDir: string;
   // Dernier contenu publié : dépôts quand GitHub échoue, et repérage des nouveaux contenus. Défaut : <releasesDir>/content.json.
   previousContentFile?: string;
@@ -88,6 +91,72 @@ export function formatAddedMessage(items: ContentItem[]) {
       ),
     allowed_mentions: { parse: [] },
   };
+}
+
+export function formatRejectedMessage(rejected: RejectedExcerpt[]) {
+  const lines = rejected.map(
+    (r) => `- « ${r.excerpt} » : ${r.reasons.join(" ; ")}`,
+  );
+  return {
+    content: `❌ Message refusé, absent du site :\n${lines.join("\n")}`.slice(
+      0,
+      2000,
+    ),
+    allowed_mentions: { parse: [] },
+  };
+}
+
+// Rejets déjà signalés, lus dans le statut de la construction précédente (vide s'il est absent ou illisible).
+async function readKnownRejects(file: string): Promise<Set<string>> {
+  try {
+    const { rejected } = JSON.parse(await readFile(file, "utf-8")) as {
+      rejected: Rejected[];
+    };
+    return new Set(rejected.map((r) => JSON.stringify(r)));
+  } catch {
+    return new Set();
+  }
+}
+
+// Une seule alerte par panne : le job repasse toutes les 15 minutes, le fichier `failed` dit qu'elle est partie.
+// shortcut: ne voit que les échecs du script, pas un conteneur qui ne démarre pas ou un arrêt par systemd ; ajouter OnFailure= si cela arrive.
+export async function withFailureAlert<T>(
+  releasesDir: string,
+  notify: ((payload: { content: string }) => Promise<void>) | undefined,
+  build: () => Promise<T>,
+): Promise<T> {
+  const marker = join(releasesDir, "failed");
+  try {
+    const result = await build();
+    await rm(marker, { force: true });
+    return result;
+  } catch (error) {
+    // `wx` : échoue si le fichier existe déjà. Toute autre erreur (disque plein) mérite l'alerte.
+    const first =
+      notify &&
+      (await writeFile(marker, "", { flag: "wx" }).then(
+        () => true,
+        (e: NodeJS.ErrnoException) => e.code !== "EEXIST",
+      ));
+    if (first) {
+      const payload = {
+        content:
+          `⚠️ Construction du site en échec : ${(error as Error).message}`.slice(
+            0,
+            1800,
+          ) +
+          "\nLe site en ligne reste sur la version précédente. Prochaine alerte seulement après une réussite.",
+        allowed_mentions: { parse: [] },
+      };
+      try {
+        await notify(payload);
+      } catch {
+        await rm(marker, { force: true });
+        console.warn("Alerte Discord non envoyée");
+      }
+    }
+    throw error;
+  }
 }
 
 export async function buildSite(deps: BuildDeps): Promise<BuildResult> {
@@ -185,6 +254,8 @@ export async function buildSite(deps: BuildDeps): Promise<BuildResult> {
     );
   }
 
+  const knownRejects = await readKnownRejects(join(releasesDir, "status.json"));
+
   // (7) Statut lisible : date, rejets, dépôts périmés.
   await writeAtomic(
     join(releasesDir, "status.json"),
@@ -204,6 +275,22 @@ export async function buildSite(deps: BuildDeps): Promise<BuildResult> {
       await deps.notifyAdded(added);
     } catch {
       // Sans le détail de l'erreur : l'URL du webhook est un secret.
+      console.warn("Alerte Discord non envoyée");
+    }
+  }
+  const refused = rejected
+    .filter((r) => !knownRejects.has(JSON.stringify(r)))
+    .map((r) => ({
+      ...r,
+      excerpt: messages
+        .find((m) => m.id === r.messageId)!
+        .content.replace(/\s+/g, " ")
+        .slice(0, 80),
+    }));
+  if (deps.notifyRejected && refused.length > 0) {
+    try {
+      await deps.notifyRejected(refused);
+    } catch {
       console.warn("Alerte Discord non envoyée");
     }
   }
@@ -236,32 +323,38 @@ if (import.meta.main) {
   const postAlert =
     env.DISCORD_ALERT_WEBHOOK_URL &&
     createWebhookPoster(env.DISCORD_ALERT_WEBHOOK_URL);
-  const result = await buildSite({
-    fetchMessages: () =>
-      fetchChannelMessages({
-        token: env.DISCORD_BOT_TOKEN,
-        channelId: env.DISCORD_CHANNEL_ID,
-      }),
-    fetchBadge,
-    fetchRepos: async () =>
-      withDetails(
-        await fetchPublicRepos({
-          login: env.GITHUB_LOGIN,
-          token: env.GITHUB_TOKEN,
+  const notify = postAlert
+    ? async (payload: unknown) => {
+        const { status } = await postAlert(payload);
+        if (status >= 300) throw new Error(`HTTP ${status}`);
+      }
+    : undefined;
+  const releasesDir = resolve(process.env.RELEASES_DIR ?? "releases");
+  const result = await withFailureAlert(releasesDir, notify, () =>
+    buildSite({
+      fetchMessages: () =>
+        fetchChannelMessages({
+          token: env.DISCORD_BOT_TOKEN,
+          channelId: env.DISCORD_CHANNEL_ID,
         }),
-        { token: env.GITHUB_TOKEN },
-      ),
-    ownerId: env.DISCORD_OWNER_ID,
-    notifyAdded: postAlert
-      ? async (items) => {
-          const { status } = await postAlert(formatAddedMessage(items));
-          if (status >= 300) throw new Error(`HTTP ${status}`);
-        }
-      : undefined,
-    runNextBuild,
-    releasesDir: resolve(process.env.RELEASES_DIR ?? "releases"),
-    now: () => new Date(),
-  });
+      fetchBadge,
+      fetchRepos: async () =>
+        withDetails(
+          await fetchPublicRepos({
+            login: env.GITHUB_LOGIN,
+            token: env.GITHUB_TOKEN,
+          }),
+          { token: env.GITHUB_TOKEN },
+        ),
+      ownerId: env.DISCORD_OWNER_ID,
+      notifyAdded: notify && ((items) => notify(formatAddedMessage(items))),
+      notifyRejected:
+        notify && ((rejected) => notify(formatRejectedMessage(rejected))),
+      runNextBuild,
+      releasesDir,
+      now: () => new Date(),
+    }),
+  );
   console.log(`Version publiée : ${result.released}`);
   console.log(
     `Rejets : ${result.rejected.length}${result.reposStale ? " (dépôts GitHub périmés)" : ""}`,

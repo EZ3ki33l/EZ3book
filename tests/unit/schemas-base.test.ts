@@ -122,6 +122,20 @@ describe("parseContactEnv", () => {
       parseContactEnv({ ...valid, DISCORD_WEBHOOK_URL: url }),
     ).not.toThrow(/secret-canari/);
   });
+  test("webhook d'alerte facultatif, validé comme l'autre", () => {
+    const url = "https://discord.com/api/webhooks/2/secret-canari";
+    expect(parseContactEnv(valid).DISCORD_ALERT_WEBHOOK_URL).toBeUndefined();
+    expect(
+      parseContactEnv({ ...valid, DISCORD_ALERT_WEBHOOK_URL: url })
+        .DISCORD_ALERT_WEBHOOK_URL,
+    ).toBe(url);
+    expect(() =>
+      parseContactEnv({
+        ...valid,
+        DISCORD_ALERT_WEBHOOK_URL: "https://exemple.fr/secret-canari",
+      }),
+    ).toThrow(/^(?!.*secret-canari).*DISCORD_ALERT_WEBHOOK_URL/);
+  });
   test("refuse un PORT hors bornes", () => {
     expect(() => parseContactEnv({ ...valid, PORT: "70000" })).toThrow(/PORT/);
   });

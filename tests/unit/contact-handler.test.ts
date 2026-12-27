@@ -200,6 +200,34 @@ describe("handleContact : webhook en échec", () => {
   });
 });
 
+describe("handleContact : alerte de message non livré", () => {
+  const withAlert = () => {
+    const alerts: unknown[][] = [];
+    const alertUndelivered = async (...args: unknown[]) => {
+      alerts.push(args);
+      throw new Error("alerte en panne");
+    };
+    return { alerts, d: deps({ alertUndelivered }) };
+  };
+
+  test.each([404, "throw"] as const)(
+    "webhook en échec (%s) : une alerte sans contenu du visiteur, 503 même si elle échoue",
+    async (status) => {
+      webhookStatus = status;
+      const { alerts, d } = withAlert();
+      expect((await handleContact(req(), d)).status).toBe(503);
+      expect(alerts).toEqual([[]]);
+    },
+  );
+
+  test("message livré ou requête refusée : aucune alerte", async () => {
+    const { alerts, d } = withAlert();
+    await handleContact(req(), d);
+    await handleContact(req({ bodyText: form({ email: "x" }) }), d);
+    expect(alerts).toEqual([]);
+  });
+});
+
 describe("handleContact : limiteur", () => {
   test("la 6e requête d'une même IP est refusée sans appel au webhook, et repasse une heure plus tard", async () => {
     const d = deps();

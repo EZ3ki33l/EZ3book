@@ -20,6 +20,7 @@ const BuildEnvSchema = z.object({
 
 const ContactEnvSchema = z.object({
   DISCORD_WEBHOOK_URL: discordWebhook,
+  DISCORD_ALERT_WEBHOOK_URL: discordWebhook.optional(),
   ALLOWED_ORIGIN: httpsUrlSchema("any"),
   PORT: z.coerce.number().int().min(1).max(65535),
 });

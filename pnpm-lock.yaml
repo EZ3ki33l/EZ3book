@@ -232,8 +232,8 @@ importers:
         specifier: 4.2.1
         version: 4.2.1
       figlet:
-        specifier: 1.13.0
-        version: 1.13.0
+        specifier: 1.13.2
+        version: 1.13.2
       prettier:
         specifier: 3.10.3
         version: 3.10.3
@@ -1582,8 +1582,8 @@ packages:
       picomatch:
         optional: true
 
-  figlet@1.13.0:
-    resolution: {integrity: sha512-gtv594/YXiGqBNyxnz7OcJkFwJ8VHv8nKPQpg6lKNvkAj3tBVI5rP+sapaTQ96EsBl063MNZMGwCjB80ymcnXA==}
+  figlet@1.13.2:
+    resolution: {integrity: sha512-8ZIa2T1vkK5eyt7CfJbJmoixdhiQ0XoYplCoR0sU/vINkNdCzxTVKH7nYECzMeP9hHF7D4Qb/BFcPMbwcdx1/g==}
     engines: {node: '>= 17.0.0'}
     hasBin: true
 
@@ -3116,7 +3116,7 @@ snapshots:
 
   '@types/figlet@1.12.0':
     dependencies:
-      figlet: 1.13.0
+      figlet: 1.13.2
 
   '@types/json-schema@7.0.15': {}
 
@@ -3908,7 +3908,7 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
-  figlet@1.13.0:
+  figlet@1.13.2:
     dependencies:
       commander: 14.0.3
 

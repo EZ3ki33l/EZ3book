@@ -63,7 +63,7 @@ test("/fr/ : avec JavaScript, startedAt reçoit l'heure de rendu", async ({
   expect(Number(await field.inputValue())).toBeGreaterThan(1_700_000_000_000);
 });
 
-test("/fr/confidentialite/ : Discord, journaux nginx, absence de cookies", async ({
+test("/fr/confidentialite/ : éditeur, hébergeur, données, droits", async ({
   page,
 }) => {
   await page.goto("/fr/confidentialite/");
@@ -71,6 +71,11 @@ test("/fr/confidentialite/ : Discord, journaux nginx, absence de cookies", async
   expect(text).toContain("Discord");
   expect(text).toMatch(/nginx[\s\S]*\d+ jours/i);
   expect(text).toMatch(/aucun cookie/i);
+  for (const fact of ["Romain Rousset", "OVH SAS", "6 mois", "Gmail", "CNIL"])
+    expect(text).toContain(fact);
+  await expect(
+    page.locator('main a[href="mailto:contact@ez3ki33l.ovh"]').first(),
+  ).toBeVisible();
 });
 
 test("/en/confidentialite/ : même contenu en anglais", async ({ page }) => {
@@ -79,9 +84,20 @@ test("/en/confidentialite/ : même contenu en anglais", async ({ page }) => {
   expect(text).toContain("Discord");
   expect(text).toMatch(/nginx[\s\S]*\d+ days/i);
   expect(text).toMatch(/no cookies/i);
+  for (const fact of ["Romain Rousset", "OVH SAS", "6 months", "Gmail", "CNIL"])
+    expect(text).toContain(fact);
 });
 
 for (const lang of LANGS) {
+  test(`/${lang}/ : le pied de page mène aux mentions légales`, async ({
+    page,
+  }) => {
+    await page.goto(`/${lang}/`);
+    await expect(
+      page.locator(`footer a[href="/${lang}/confidentialite/"]`),
+    ).toBeVisible();
+  });
+
   test(`/${lang}/#securite : résultats datés des audits, un lien vers chaque outil`, async ({
     page,
   }) => {

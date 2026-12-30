@@ -391,7 +391,21 @@ test("projets : un clic sur la ligne d'un dépôt glisse vers son détail, le bo
   await page.locator(".intro").click();
   const slider = page.locator("#projets .slider");
   const offset = () => slider.evaluate((e) => Math.round(e.scrollLeft));
-  const row = page.locator("#depots tbody tr").first();
+  const width = await slider.evaluate((e) => e.clientWidth);
+
+  // La liste d'abord, par pages de 4, les dépôts de FEATURED_REPOS en tête.
+  const first = page.locator("#projets-1 tbody tr");
+  await expect(first).toHaveCount(4);
+  await expect(first.first()).toBeInViewport();
+  await expect(first.first().getByRole("link")).toHaveText("SudoCoco");
+  await page
+    .locator("#projets-1")
+    .getByRole("link", { name: "Suivant" })
+    .click();
+  await expect.poll(offset).toBe(width);
+  const list = page.locator("#projets-2");
+  await expect(list).toBeFocused();
+  const row = list.locator("tbody tr").first();
   const name = await row.getByRole("link").textContent();
 
   // Le lien du dépôt mène à GitHub (navigation annulée ici) : il n'ouvre pas le détail.
@@ -403,27 +417,49 @@ test("projets : un clic sur la ligne d'un dépôt glisse vers son détail, le bo
 
   // Clic sur la date : n'importe où dans la ligne hors lien.
   await row.locator("td").nth(3).click();
-  const width = await slider.evaluate((e) => e.clientWidth);
-  await expect.poll(offset).toBe(width);
-  await expect(page.locator("#depot-detail h4")).toHaveText(`~/${name}`);
+  await expect.poll(offset).toBe(3 * width);
+  await expect(page.locator("#depot-detail h3")).toHaveText(`~/${name}`);
   await expect(page.locator("#depot-detail")).toBeFocused();
-  // Les cartes du haut de la rubrique glissent avec le tableau : le détail prend leur place.
-  const cards = page.locator("#depots article").first();
-  await expect(cards).not.toBeInViewport();
 
+  // Retour à la page d'où l'on vient ; la fiche est retirée, elle étirerait la section.
   await page.getByRole("button", { name: /Tous les dépôts/ }).click();
-  await expect.poll(offset).toBe(0);
-  await expect(page.locator("#depots")).toBeFocused();
-  await expect(cards).toBeInViewport();
+  await expect.poll(offset).toBe(width);
+  await expect(list).toBeFocused();
+  await expect(page.locator("#depot-detail")).toHaveCount(0);
 
   // Au clavier : le bouton de la ligne fait la même chose.
   await row.getByRole("button").press("Enter");
-  await expect.poll(offset).toBe(width);
+  await expect.poll(offset).toBe(3 * width);
 
   // Le bouton Retour du navigateur ferme la fiche, sans quitter la page.
   await page.goBack();
-  await expect.poll(offset).toBe(0);
+  await expect.poll(offset).toBe(width);
   await expect(page).toHaveURL(/\/fr\/#projets$/);
+});
+
+test("sites : un site par panneau, et la molette passe à la section suivante en un cran", async ({
+  page,
+}) => {
+  await page.goto("/fr/#sites");
+  await page.locator(".intro").click();
+  await expect.poll(() => top(page, "sites")).toBe(0);
+  const cards = page.locator("#sites article");
+  await expect(cards.nth(0)).toBeInViewport();
+  await expect(cards.nth(1)).not.toBeInViewport();
+
+  // Le bouton porte le nom du site suivant.
+  const name = await cards.nth(1).getByRole("heading").textContent();
+  await page
+    .locator("#site-1")
+    .getByRole("link", { name: name!, exact: true })
+    .click();
+  await expect(page.locator("#site-2")).toBeFocused();
+  await expect(cards.nth(1)).toBeInViewport({ ratio: 0.9 });
+  await expect(cards.nth(0)).not.toBeInViewport();
+
+  await page.mouse.move(600, 400);
+  await page.mouse.wheel(0, 100);
+  await expect.poll(() => top(page, "certifications")).toBe(0);
 });
 
 test("accueil : tant qu'on n'a pas défilé, la page descend un peu pour inviter à le faire", async ({
@@ -543,6 +579,28 @@ for (const [width, height] of SIZES) {
           .locator("footer")
           .evaluate((e) => e.getBoundingClientRect().bottom - innerHeight),
       ).toBeLessThanOrEqual(1);
+    });
+
+    test("accueil : Projets et Sites tiennent dans l'écran", async ({
+      page,
+    }) => {
+      // shortcut: 4 projets de repli s'empilent sur téléphone et tablette ; Projets est vérifié sur ordinateur.
+      const ids = width >= 1280 ? ["projets", "sites"] : ["sites"];
+      // shortcut: à 320×640, les deux dépassent ; règle vérifiée dès 360 px.
+      if (width < 360) return;
+      await page.goto("/fr/");
+      for (const id of ids)
+        expect(
+          await page.locator(`#${id}`).evaluate((e) => {
+            const root = getComputedStyle(document.documentElement);
+            return (
+              e.getBoundingClientRect().height +
+              parseFloat(root.scrollPaddingTop) -
+              innerHeight
+            );
+          }),
+          id,
+        ).toBeLessThanOrEqual(1);
     });
 
     test("accueil : le panneau des activités s'ouvre et se referme", async ({

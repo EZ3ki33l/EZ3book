@@ -12,9 +12,9 @@ import { ExternalLink } from "./ExternalLink";
 import { Localized } from "./Localized";
 import { ProjectCard } from "./ProjectCard";
 import { RepoBrowser } from "./RepoBrowser";
-import { RepoCard } from "./RepoCard";
 import { toSites } from "@/lib/content/sites";
 import { SiteCard } from "./SiteCard";
+import { SlideNav } from "./SlideNav";
 
 type Props = { locale: Locale; heading?: "h2" | "h3" };
 
@@ -79,24 +79,16 @@ export function ProjectsContent({ locale, heading: Heading = "h2" }: Props) {
   const featured = FEATURED_REPOS.flatMap((name) =>
     repos.filter((r) => r.fullName.toLowerCase() === name.toLowerCase()),
   );
+  if (projects.length === 0 && repos.length === 0) return <p>{t.empty}</p>;
   return (
     <RepoBrowser
-      repos={repos}
+      repos={[...featured, ...repos.filter((r) => !featured.includes(r))]}
       locale={locale}
-      heading={Heading === "h2" ? "h3" : "h4"}
+      heading={Heading}
+      notice={reposStale && <p className="mb-3 text-sm">{t.reposStale}</p>}
       cards={
-        projects.length === 0 && featured.length === 0 ? (
-          <p className="mb-10">{t.empty}</p>
-        ) : (
-          <div className="mb-10 grid gap-x-10 gap-y-6 sm:grid-cols-2 md:grid-cols-3">
-            {featured.map((r) => (
-              <RepoCard
-                key={r.fullName}
-                repo={r}
-                locale={locale}
-                heading={Heading}
-              />
-            ))}
+        projects.length > 0 && (
+          <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2 md:grid-cols-3">
             {projects.map((p) => (
               <ProjectCard
                 key={p.id}
@@ -108,22 +100,33 @@ export function ProjectsContent({ locale, heading: Heading = "h2" }: Props) {
           </div>
         )
       }
-      title={
-        <>
-          <Heading className="mb-3 text-xl font-bold">{t.repos}</Heading>
-          {reposStale && <p className="mb-3 text-sm">{t.reposStale}</p>}
-        </>
-      }
     />
   );
 }
 
 export function SitesContent({ locale, heading = "h2" }: Props) {
   const { items, repos } = loadSiteContent();
+  const sites = toSites(items, repos);
+  const panels = sites.map((p, i) => ({ id: `site-${i + 1}`, label: p.title }));
   return (
-    <div className="space-y-10">
-      {toSites(items, repos).map((p) => (
-        <SiteCard key={p.id} item={p} locale={locale} heading={heading} />
+    // Un site par panneau. Marges de 1 : le contour du focus n'est pas coupé au bord du slider.
+    <div className="slider -m-1">
+      {sites.map((p, i) => (
+        <div
+          key={p.id}
+          id={`site-${i + 1}`}
+          tabIndex={-1}
+          className="flex flex-col justify-between p-1"
+        >
+          <SiteCard item={p} locale={locale} heading={heading} />
+          {sites.length > 1 && (
+            <SlideNav
+              previous={i > 0 ? panels.at(i - 1) : undefined}
+              next={panels.at(i + 1)}
+              position={`${i + 1} / ${sites.length}`}
+            />
+          )}
+        </div>
       ))}
     </div>
   );

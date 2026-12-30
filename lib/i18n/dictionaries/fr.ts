@@ -211,6 +211,8 @@ export const fr = {
     repoLanguage: "Langage",
     repoDetails: "Détails du dépôt",
     repoAll: "Tous les dépôts",
+    previous: "Précédent",
+    next: "Suivant",
     repoLanguages: "Langages",
     repoCommits: "Derniers commits",
     repoLicense: "Licence",

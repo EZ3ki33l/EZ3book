@@ -34,7 +34,7 @@ export function SiteCard({
           alt={`${t.capture} ${p.title}`}
           width={1280}
           height={720}
-          className="h-auto w-full border border-foreground/30"
+          className="site-shot h-auto w-full border border-foreground/30"
         />
       ) : (
         <AsciiBlock {...readAscii("no-shot")} label={t.noCapture} />

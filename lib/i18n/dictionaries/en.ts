@@ -3,7 +3,7 @@ import type { Dictionary } from "./fr";
 export const en: Dictionary = {
   meta: {
     description:
-      "Romain, aka EZ3ki33l: from software support to offensive security. Projects, a self-hosted Debian server and documented technical choices.",
+      "Romain, aka EZ3ki33l. I come from software support and I'm aiming for offensive security. My projects, and the Debian server I run.",
   },
   nav: {
     label: "Main navigation",
@@ -21,7 +21,7 @@ export const en: Dictionary = {
     about: "About",
     security: "Site security",
     contact: "Contact",
-    privacy: "Privacy",
+    privacy: "Legal notice and privacy",
   },
   form: {
     name: "Name",
@@ -42,22 +42,22 @@ export const en: Dictionary = {
   },
   security: {
     intro:
-      "This site is fully static: no database, no accounts, no cookies. Only the contact form goes through a dedicated service, isolated from the rest of the server.",
+      "This site is made of static pages, with no database or accounts. Only the contact form goes through a separate service, isolated from the rest of the server.",
     audits:
       "Checked on 27 December 2026: A+ on Mozilla Observatory, SSL Labs and securityheaders.com.",
     measuresTitle: "Measures in place",
     measures: [
       {
         label: "Injected scripts are blocked",
-        text: "The browser only runs this site's scripts, each allowed by its hash. A script injected into a page would not run.",
+        text: "Each script on this site is allowed by its hash. If someone injects another one, the browser refuses to run it.",
       },
       {
         label: "No external resources",
-        text: "No page calls on another site, whether for code, fonts or images.",
+        text: "Code, fonts and images are all served from this site.",
       },
       {
         label: "No tracking",
-        text: "No cookies, no trackers, no analytics.",
+        text: "I don't use cookies, trackers or analytics.",
       },
       {
         label: "Protected form",
@@ -79,20 +79,34 @@ export const en: Dictionary = {
     otherWays: "Other channels",
     github: "My GitHub profile",
     securityHint:
-      "To report a vulnerability, the process is described in the security section.",
+      "Found a vulnerability? The steps to report it are in the security section.",
     securityLink: "the security section",
   },
   privacy: {
     intro:
-      "This site collects as little data as possible. Here is exactly what.",
+      "This site collects as little data as possible. Here is what it collects, and who is responsible for it.",
+    publisherTitle: "Publisher",
+    publisher:
+      "My name is Romain Rousset, aka EZ3ki33l. I publish this site on a non-professional basis and I am responsible for the data described here. I have given my identification details to the hosting provider (article 1-1, II of French law no. 2004-575 of 21 June 2004).",
+    hostTitle: "Hosting provider",
+    host: "OVH SAS, 2 rue Kellermann, 59100 Roubaix, France. Phone: +33\u00a09\u00a072\u00a010\u00a010\u00a007.",
     cookiesTitle: "Cookies",
     cookies:
-      "No cookies, no trackers. The browser only remembers, until you close the tab, that the welcome animation has already played.",
+      "No cookies or trackers. Your browser only remembers that you've already seen the welcome animation, until you close the tab.",
     messagesTitle: "What you send through the form",
     messages:
-      "Your name, email and message reach me through Discord. The site's server doesn't store them; Discord keeps them under its own rules.",
+      "I need your name, email and message to reply to you, and I don't use them for anything else (legitimate interest). The site's server doesn't store them: they reach me through Discord, which may process them outside the European Union, including in the United States, under the safeguards described in its privacy policy. I delete them no later than 6 months after our last exchange.",
+    discordPolicy: "Discord's privacy policy",
+    emailsTitle: "Your emails",
+    emails:
+      "If you write to me by email, your message goes through OVH and arrives in my Gmail inbox. Google may process it outside the European Union, under the safeguards described in its privacy policy. I delete it within the same 6 months.",
     logsTitle: "Server logs",
-    logs: "Like any web server, nginx records each visit (IP address, date, requested page) and each error. These logs are deleted after 14 days.",
+    logs: "On each visit, nginx records your IP address, the date, the page you asked for, the one you came from and your browser. It also records errors. I keep these logs for 14 days to keep the site secure (legitimate interest), then they are deleted. If you send me a message, your IP address also stays in memory for a while, without being stored, to limit abuse.",
+    rightsTitle: "Your rights",
+    rights:
+      "Write to me to see your data, have it corrected or erased, restrict its use or object to it. You can also file a complaint with the CNIL, the French data protection authority.",
+    complaint: "File a complaint with the CNIL",
+    complaintUrl: "https://www.cnil.fr/en/plaintes",
   },
   footer: {
     rights: "© 2026 EZ3ki33l",
@@ -113,12 +127,12 @@ export const en: Dictionary = {
       { label: "Career", value: "software support, 6 years" },
       { label: "Goal", value: "penetration tester" },
       { label: "Stack", value: "TypeScript, Docker, Nginx" },
-      { label: "Hosting", value: "personal server" },
+      { label: "Hosting", value: "dedicated server at OVH" },
     ],
     empty: "Nothing here yet.",
     aboutIntro: [
-      "Support work taught me a method: reproduce the problem, isolate its cause, explain it plainly. I now apply the same approach to offensive security.",
-      "This site is my testing ground: I host it, run it and document its design choices, including the ones that did not work.",
+      "In support, I learned to reproduce a problem, find its cause and explain it simply. I now work the same way in offensive security.",
+      "This site is my testing ground. I run the server myself and document my technical choices, including the ones that didn't work.",
     ],
     interestsTitle: "In practice",
     interestsPause: "Pause",
@@ -127,14 +141,14 @@ export const en: Dictionary = {
       {
         name: "Linux",
         command: "systemctl list-timers vitrine-build",
-        text: "I run the Debian server that hosts this site. A systemd timer rebuilds it every 15 minutes from GitHub and Discord.",
+        text: "This site runs on a Debian server that I manage. A systemd timer rebuilds it every 15 minutes from GitHub and Discord.",
         link: "See the systemd unit",
         href: "https://github.com/EZ3ki33l/EZ3book/tree/HEAD/infra/systemd",
       },
       {
         name: "Docker",
         command: "docker compose ps",
-        text: "Nginx and the contact service run in read-only containers: Linux capabilities dropped, memory and processes limited, images pinned by digest.",
+        text: "Nginx and the contact service run in read-only containers, with as few Linux privileges as possible. I limited their processes and the contact service's memory, and pinned the images by digest.",
         link: "See compose.yaml",
         href: "https://github.com/EZ3ki33l/EZ3book/blob/HEAD/infra/compose.yaml",
       },
@@ -148,7 +162,7 @@ export const en: Dictionary = {
       {
         name: "HTTPS",
         command: "curl -sI https://ez3ki33l.ovh",
-        text: "TLS 1.2 at least, two-year HSTS, and all HTTP traffic redirected to HTTPS.",
+        text: "The site requires TLS 1.2 or newer and redirects all HTTP traffic to HTTPS. HSTS is set for two years.",
         link: "See the measures in place",
         href: "#securite",
       },
@@ -162,21 +176,21 @@ export const en: Dictionary = {
       {
         name: "Security",
         command: "cat /.well-known/security.txt",
-        text: "A strict CSP without 'unsafe-inline': each script is allowed by its hash. A PGP key and a security.txt to report a flaw.",
+        text: "The CSP only allows scripts whose hash it knows, without 'unsafe-inline'. To report a flaw, there is a PGP key and a security.txt.",
         link: "See the security section",
         href: "#securite",
       },
       {
         name: "PostgreSQL",
         command: "npx prisma migrate status",
-        text: "The database behind EZ3Learn: Prisma schema and migrations, accounts and sessions handled by better-auth.",
+        text: "This is the database behind EZ3Learn. Prisma handles the schema and migrations, better-auth the accounts and sessions.",
         link: "See the repository",
         href: "https://github.com/EZ3ki33l/EZ3Learn",
       },
       {
         name: "TypeScript",
         command: "tsc --noEmit",
-        text: "This site, built with Next.js, and the NestJS API of EZ3Learn, with email verification and password reset.",
+        text: "I wrote this site (Next.js) and the EZ3Learn API (NestJS) in TypeScript, with email verification and password reset.",
         link: "See this site's code",
         href: "https://github.com/EZ3ki33l/EZ3book",
       },
@@ -191,11 +205,13 @@ export const en: Dictionary = {
     activities: "Activities",
     repos: "My public repositories on GitHub",
     reposStale:
-      "GitHub didn't answer during the last update: this list may be out of date.",
+      "GitHub didn't answer the last check. This list may be out of date.",
     repoName: "Repository",
     repoLanguage: "Language",
     repoDetails: "Repository details",
     repoAll: "All repositories",
+    previous: "Previous",
+    next: "Next",
     repoLanguages: "Languages",
     repoCommits: "Latest commits",
     repoLicense: "License",

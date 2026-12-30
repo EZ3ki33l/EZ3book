@@ -250,12 +250,14 @@ nav a[aria-current] {
   min-height: calc(100svh - var(--head-compact) - var(--foot));
   padding-block: 0.5rem;
 }
+html:has(.screen) {
+  scroll-padding-top: var(--head-compact);
+}
 @media (prefers-reduced-motion: no-preference) {
   /* « proximity » : avec « mandatory », Firefox ramène au début d'une section plus haute que l'écran
      et cache sa fin. La molette passe quand même d'une section à l'autre (SectionScroll). */
   html:has(.screen) {
     scroll-snap-type: y proximity;
-    scroll-padding-top: var(--head-compact);
     /* Les liens du menu font glisser la page au lieu de sauter. */
     scroll-behavior: smooth;
   }
@@ -283,6 +285,10 @@ body:has(main > section.screen:nth-of-type(even):last-of-type) footer {
   color: var(--foreground);
 }
 
+/* Leurs panneaux sont bornés à la hauteur de l'écran : marges réduites quand il est bas. */
+:is(#projets, #sites).screen {
+  padding-block: min(3rem, 4svh);
+}
 /* Premier écran : sous l'en-tête encore haut, il tient dans ce qui reste. */
 #accueil.screen {
   min-height: calc(100svh - var(--head));
@@ -458,6 +464,13 @@ html[data-inverse] {
   flex: 0 0 100%;
   scroll-snap-align: start;
   outline: none;
+}
+/* Capture d'un site : sa largeur suit la hauteur disponible (titre et boutons déduits), pour que la
+   section tienne dans l'écran. Même rapport 16/9 que width et height de l'image. */
+@media (width >= theme(--breakpoint-lg)) {
+  .site-shot {
+    max-width: calc((100svh - var(--head-compact) - 15rem) * 16 / 9);
+  }
 }
 /* Cible d'un lien interne : le focus y est posé (SectionScroll) pour Tab, sans contour sur tout l'écran. */
 :is(main, .screen):focus {

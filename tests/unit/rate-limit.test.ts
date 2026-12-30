@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { createRateLimiter } from "../../services/contact/rate-limit.ts";
 
 const HOUR = 3_600_000;
@@ -17,6 +17,23 @@ describe("createRateLimiter", () => {
     expect(limiter.allow("2.2.2.2")).toBe(true);
     now += HOUR + 1;
     expect(limiter.allow("1.1.1.1")).toBe(true);
+  });
+
+  test("une IP expirée est effacée dès la requête suivante, même d'une autre IP", () => {
+    let now = 0;
+    const limiter = createRateLimiter({
+      perIpPerHour: 5,
+      globalPerHour: 30,
+      now: () => now,
+    });
+    const erased = vi.spyOn(Map.prototype, "delete");
+    limiter.allow("1.1.1.1");
+    limiter.allow("2.2.2.2");
+    expect(erased).not.toHaveBeenCalled();
+    now = HOUR + 1;
+    limiter.allow("2.2.2.2");
+    expect(erased).toHaveBeenCalledWith("1.1.1.1");
+    erased.mockRestore();
   });
 
   test("la limite globale porte sur les envois, pas sur les requêtes", () => {

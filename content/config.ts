@@ -5,7 +5,7 @@ export const ALLOWED_VERIFICATION_HOSTS = [
   "www.coursera.org",
 ] as const;
 
-// Dépôts GitHub mis en avant en tête de la rubrique Projets, dans cet ordre, au format "proprietaire/depot".
+// Dépôts GitHub placés en tête de la liste de la rubrique Projets, dans cet ordre, au format "proprietaire/depot".
 export const FEATURED_REPOS: string[] = [
   "EZ3ki33l/EZ3book",
   "EZ3ki33l/EZ3Learn",

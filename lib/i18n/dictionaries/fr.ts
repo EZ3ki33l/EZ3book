@@ -2,7 +2,7 @@
 export const fr = {
   meta: {
     description:
-      "Romain, alias EZ3ki33l : du support logiciel à la sécurité offensive. Projets, serveur Debian auto-hébergé et choix techniques documentés.",
+      "Romain, alias EZ3ki33l. Je viens du support logiciel et je vise la sécurité offensive. Mes projets, et le serveur Debian que j'administre.",
   },
   nav: {
     label: "Navigation principale",
@@ -20,7 +20,7 @@ export const fr = {
     about: "À propos",
     security: "Sécurité du site",
     contact: "Contact",
-    privacy: "Confidentialité",
+    privacy: "Mentions légales et confidentialité",
   },
   form: {
     name: "Nom",
@@ -41,22 +41,22 @@ export const fr = {
   },
   security: {
     intro:
-      "Ce site est entièrement statique : ni base de données, ni compte, ni cookie. Seul le formulaire de contact passe par un service dédié, isolé du reste du serveur.",
+      "Ce site est fait de pages statiques, sans base de données ni compte. Seul le formulaire de contact passe par un service à part, isolé du reste du serveur.",
     audits:
       "Vérifié le 27 décembre 2026 : A+ sur Mozilla Observatory, SSL Labs et securityheaders.com.",
     measuresTitle: "Mesures en place",
     measures: [
       {
         label: "Scripts injectés bloqués",
-        text: "Le navigateur n'exécute que les scripts de ce site, chacun autorisé par son empreinte. Un script injecté dans une page ne s'exécuterait pas.",
+        text: "Chaque script de ce site est autorisé par son empreinte. Si quelqu'un en injecte un autre, le navigateur refuse de l'exécuter.",
       },
       {
         label: "Aucune ressource externe",
-        text: "Aucune page ne fait appel à un autre site, ni pour le code, ni pour les polices, ni pour les images.",
+        text: "Le code, les polices et les images sont tous servis depuis ce site.",
       },
       {
         label: "Aucun suivi",
-        text: "Pas de cookie, pas de traceur, pas de mesure d'audience.",
+        text: "Je n'utilise ni cookie, ni traceur, ni mesure d'audience.",
       },
       {
         label: "Formulaire protégé",
@@ -78,20 +78,34 @@ export const fr = {
     otherWays: "Autres moyens",
     github: "Mon profil GitHub",
     securityHint:
-      "Pour signaler une vulnérabilité, la démarche est décrite dans la section sécurité.",
+      "Vous avez trouvé une faille ? La marche à suivre est dans la section sécurité.",
     securityLink: "la section sécurité",
   },
   privacy: {
     intro:
-      "Ce site collecte le moins de données possible. Voici exactement lesquelles.",
+      "Ce site collecte le moins de données possible. Voici lesquelles, et qui en est responsable.",
+    publisherTitle: "Éditeur",
+    publisher:
+      "Je m'appelle Romain Rousset, alias EZ3ki33l. J'édite ce site à titre non professionnel et je suis responsable des données décrites ici. J'ai communiqué mes éléments d'identification à l'hébergeur (article 1-1, II de la loi n°\u00a02004-575 du 21 juin 2004).",
+    hostTitle: "Hébergeur",
+    host: "OVH SAS, 2 rue Kellermann, 59100 Roubaix, France. Téléphone : 09\u00a072\u00a010\u00a010\u00a007.",
     cookiesTitle: "Cookies",
     cookies:
-      "Aucun cookie, aucun traceur. Le navigateur retient seulement, jusqu'à la fermeture de l'onglet, que l'animation d'accueil a déjà été vue.",
+      "Aucun cookie ni traceur. Votre navigateur retient seulement que vous avez déjà vu l'animation d'accueil, jusqu'à ce que vous fermiez l'onglet.",
     messagesTitle: "Ce que vous envoyez par le formulaire",
     messages:
-      "Votre nom, votre email et votre message m'arrivent par Discord. Le serveur du site ne les enregistre pas ; Discord les conserve selon ses propres règles.",
+      "J'ai besoin de votre nom, de votre email et de votre message pour vous répondre, et je ne m'en sers pour rien d'autre (intérêt légitime). Le serveur du site ne les enregistre pas : ils m'arrivent par Discord, qui peut les traiter hors de l'Union européenne, notamment aux États-Unis, avec les garanties décrites dans sa politique de confidentialité. Je les supprime au plus tard 6 mois après notre dernier échange.",
+    discordPolicy: "Politique de confidentialité de Discord",
+    emailsTitle: "Vos emails",
+    emails:
+      "Si vous m'écrivez par email, votre message passe par OVH et arrive dans ma boîte Gmail. Google peut le traiter hors de l'Union européenne, avec les garanties décrites dans ses règles de confidentialité. Je le supprime dans le même délai de 6 mois.",
     logsTitle: "Journaux du serveur",
-    logs: "Comme tout serveur web, nginx note chaque visite (adresse IP, date, page demandée) et chaque erreur. Ces journaux sont supprimés au bout de 14 jours.",
+    logs: "À chaque visite, nginx note votre adresse IP, la date, la page demandée, celle d'où vous venez et votre navigateur. Il note aussi les erreurs. Je garde ces journaux 14 jours pour la sécurité du site (intérêt légitime), puis ils sont supprimés. Si vous m'envoyez un message, votre adresse IP reste aussi un temps en mémoire, sans être enregistrée, pour limiter les envois abusifs.",
+    rightsTitle: "Vos droits",
+    rights:
+      "Écrivez-moi pour consulter vos données, les faire corriger ou effacer, limiter leur utilisation ou vous y opposer. Vous pouvez aussi adresser une réclamation à la CNIL.",
+    complaint: "Adresser une réclamation à la CNIL",
+    complaintUrl: "https://www.cnil.fr/fr/plaintes",
   },
   footer: {
     rights: "© 2026 EZ3ki33l",
@@ -114,12 +128,12 @@ export const fr = {
       { label: "Parcours", value: "support logiciel, 6 ans" },
       { label: "Objectif", value: "pentester" },
       { label: "Stack", value: "TypeScript, Docker, Nginx" },
-      { label: "Hébergement", value: "serveur personnel" },
+      { label: "Hébergement", value: "serveur dédié chez OVH" },
     ],
     empty: "Rien ici pour l'instant.",
     aboutIntro: [
-      "Le support m'a appris une méthode : reproduire le problème, en isoler la cause, l'expliquer simplement. J'applique aujourd'hui la même démarche à la sécurité offensive.",
-      "Ce site en est le terrain d'essai : je l'héberge, l'administre et en documente les choix, y compris ceux qui n'ont pas fonctionné.",
+      "Au support, j'ai appris à reproduire un problème, à en trouver la cause et à l'expliquer simplement. Aujourd'hui, je m'y prends de la même façon en sécurité offensive.",
+      "Ce site me sert de terrain d'essai. J'administre moi-même le serveur et je documente mes choix techniques, y compris ceux qui n'ont pas fonctionné.",
     ],
     interestsTitle: "En pratique",
     interestsPause: "Mettre en pause",
@@ -128,14 +142,14 @@ export const fr = {
       {
         name: "Linux",
         command: "systemctl list-timers vitrine-build",
-        text: "J'administre le serveur Debian qui héberge ce site. Un timer systemd le reconstruit toutes les 15 minutes à partir de GitHub et de Discord.",
+        text: "Ce site tourne sur un serveur Debian que j'administre. Un timer systemd le reconstruit toutes les 15 minutes à partir de GitHub et de Discord.",
         link: "Voir l'unité systemd",
         href: "https://github.com/EZ3ki33l/EZ3book/tree/HEAD/infra/systemd",
       },
       {
         name: "Docker",
         command: "docker compose ps",
-        text: "Nginx et le service de contact tournent dans des conteneurs en lecture seule : capacités Linux retirées, mémoire et processus limités, images épinglées par empreinte.",
+        text: "Nginx et le service de contact tournent dans des conteneurs en lecture seule, avec le minimum de droits Linux. J'ai limité leurs processus et la mémoire du service de contact, et épinglé les images par empreinte.",
         link: "Voir compose.yaml",
         href: "https://github.com/EZ3ki33l/EZ3book/blob/HEAD/infra/compose.yaml",
       },
@@ -149,7 +163,7 @@ export const fr = {
       {
         name: "HTTPS",
         command: "curl -sI https://ez3ki33l.ovh",
-        text: "TLS 1.2 au minimum, HSTS sur deux ans, et tout le trafic HTTP redirigé vers HTTPS.",
+        text: "Le site exige TLS 1.2 ou plus récent et redirige tout le trafic HTTP vers HTTPS. HSTS est activé pour deux ans.",
         link: "Voir les mesures en place",
         href: "#securite",
       },
@@ -163,21 +177,21 @@ export const fr = {
       {
         name: "Sécurité",
         command: "cat /.well-known/security.txt",
-        text: "Une CSP stricte, sans 'unsafe-inline' : chaque script est autorisé par son empreinte. Une clé PGP et un security.txt pour signaler une faille.",
+        text: "La CSP n'autorise que les scripts dont elle connaît l'empreinte, sans 'unsafe-inline'. Pour signaler une faille, il y a une clé PGP et un security.txt.",
         link: "Voir la section sécurité",
         href: "#securite",
       },
       {
         name: "PostgreSQL",
         command: "npx prisma migrate status",
-        text: "La base d'EZ3Learn : schéma et migrations Prisma, comptes et sessions gérés par better-auth.",
+        text: "C'est la base d'EZ3Learn. Prisma gère le schéma et les migrations, better-auth les comptes et les sessions.",
         link: "Voir le dépôt",
         href: "https://github.com/EZ3ki33l/EZ3Learn",
       },
       {
         name: "TypeScript",
         command: "tsc --noEmit",
-        text: "Ce site, en Next.js, et l'API NestJS d'EZ3Learn, avec vérification de l'e-mail et réinitialisation du mot de passe.",
+        text: "J'ai écrit en TypeScript ce site (Next.js) et l'API d'EZ3Learn (NestJS), avec vérification de l'email et réinitialisation du mot de passe.",
         link: "Voir le code de ce site",
         href: "https://github.com/EZ3ki33l/EZ3book",
       },
@@ -192,11 +206,13 @@ export const fr = {
     activities: "Activités",
     repos: "Mes dépôts publics sur GitHub",
     reposStale:
-      "GitHub n'a pas répondu lors de la dernière mise à jour : cette liste n'est peut-être plus à jour.",
+      "GitHub n'a pas répondu à la dernière vérification. Cette liste est peut-être en retard.",
     repoName: "Dépôt",
     repoLanguage: "Langage",
     repoDetails: "Détails du dépôt",
     repoAll: "Tous les dépôts",
+    previous: "Précédent",
+    next: "Suivant",
     repoLanguages: "Langages",
     repoCommits: "Derniers commits",
     repoLicense: "Licence",

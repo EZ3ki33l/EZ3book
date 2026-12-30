@@ -15,10 +15,10 @@ export function createRateLimiter(opts: {
     // Toute requête : limite par adresse.
     allow(ip) {
       const now = opts.now();
-      // Balayage des IP expirées pour que la map reste bornée sous un flot d'adresses distinctes.
-      if (perIp.size > 5000)
-        for (const [key, times] of perIp)
-          if (recent(times, now).length === 0) perIp.delete(key);
+      // Efface les IP expirées à chaque requête : aucune n'est gardée sans raison (mentions légales), et la map
+      // reste bornée sous un flot d'adresses distinctes.
+      for (const [key, times] of perIp)
+        if (recent(times, now).length === 0) perIp.delete(key);
       const mine = recent(perIp.get(ip) ?? [], now);
       perIp.set(ip, mine);
       if (mine.length >= opts.perIpPerHour) return false;
